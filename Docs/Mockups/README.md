@@ -9,3 +9,5 @@ https://www.figma.com/design/Q8PCtzfMO0HBIrqEhJUBS0/Sin-t%C3%ADtulo?node-id=0-1&
 
 GRE:
 https://www.figma.com/make/dmXCd7MzTv984QM5Db70i9/GRE-Check-in-Wireframe?t=zxHkH6YyN2sKNvaA-1
+
+GRC: [Mockups de Gestión de Inmuebles - móvil (Grupo GRC-3)](https://www.figma.com/design/lsjyQF7EuwaZe0jCVV0z8p/Condominio26B-%E2%80%93-Mockups-low-fi-GRC-Inmuebles--m%C3%B3vil-?node-id=0-1&p=f)
