@@ -2,7 +2,7 @@
 
 **Condominio26B · Grupo A · Diseño de Software**
 
-Los actores, los casos de uso y sus relaciones se toman del diagrama actualizado del módulo. El prototipo móvil aporta los flujos de consulta y registro, la referencia de efectivo, el estado «En verificación» y un ejemplo de plan de dos cuotas. Las reglas operativas propuestas a continuación, las prioridades y los puntos de historia están pendientes de validación del Grupo A. Las plataformas consultadas sirven como referencia de diseño. Para la entrega académica, la Entidad Bancaria opera mediante un simulador con datos ficticios. Las confirmaciones, acreditaciones y devoluciones bancarias se demuestran con eventos de prueba. La selección de un proveedor y la conexión a un banco real corresponden a una implementación posterior.
+Los actores, los casos de uso y sus relaciones se toman del diagrama actualizado del módulo. El prototipo móvil aporta los flujos de consulta y registro, la referencia de efectivo, el estado «En verificación» y un ejemplo de plan de dos cuotas. Las plataformas consultadas sirven como referencia de diseño. Para la entrega académica, la Entidad Bancaria opera mediante un simulador con datos ficticios. Las confirmaciones, acreditaciones y devoluciones bancarias se demuestran con eventos de prueba. La selección de un proveedor y la conexión a un banco real corresponden a una implementación posterior.
 
 ### Reglas compartidas propuestas
 

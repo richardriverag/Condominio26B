@@ -24,7 +24,6 @@ rectangle {
     usecase "Actualizar Estado\nde Cuenta" as Actualizar
     usecase "Procesar Pago\nElectrónico" as Procesar
 
-   
 }
 
 Residente -- Registrar
