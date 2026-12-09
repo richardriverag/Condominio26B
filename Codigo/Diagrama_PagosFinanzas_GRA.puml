@@ -8,9 +8,9 @@ title GRA - Módulo de Pagos y Finanzas
 
 actor "Residente" as Residente
 actor "Entidad Bancaria" as Banco
+actor "Administrador" as Administrador
 
-rectangle  {
-
+rectangle {
     usecase "CU-01\nRegistrar Pago" as Registrar
 
     usecase "Pago en Efectivo" as Efectivo
@@ -20,14 +20,17 @@ rectangle  {
     usecase "Pago en Cuotas" as Cuotas
 
     usecase "CU-02\nConsultar Estado de Cuenta\ne Historial de Pagos" as Estado
-
+    usecase "CU-03\nVerificar Pago" as Verificar
     usecase "Actualizar Estado\nde Cuenta" as Actualizar
-
     usecase "Procesar Pago\nElectrónico" as Procesar
+
+   
 }
 
-Residente --> Registrar
-Residente --> Estado
+Residente -- Registrar
+Residente -- Estado
+Verificar -- Administrador
+Banco -- Procesar
 
 Efectivo -|> Registrar
 Credito -|> Registrar
@@ -35,12 +38,14 @@ Debito -|> Registrar
 Transferencia -|> Registrar
 Cuotas -|> Registrar
 
-Registrar ..> Actualizar : <<include>>
-
 Credito ..> Procesar : <<include>>
 Debito ..> Procesar : <<include>>
 Transferencia ..> Procesar : <<include>>
 
-Banco --> Procesar
+Actualizar ..> Verificar : <<extend>>\n[pago aprobado]
+
+' Orden visual de los casos de uso
+Registrar -[hidden]right-> Verificar
+Verificar -[hidden]right-> Actualizar
 
 @enduml
