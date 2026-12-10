@@ -1,33 +1,38 @@
 @startuml
+
 title Boceto anotado - Casos de uso del módulo GRC: Gestión de inmuebles
 
 left to right direction
 skinparam packageStyle rectangle
 skinparam shadowing false
+
 skinparam usecase {
   BackgroundColor #E1F5EE
   BorderColor #0F6E56
 }
+
 skinparam note {
   BackgroundColor #FAECE7
   BorderColor #D85A30
   FontSize 11
 }
 
-' ---------- Actores primarios ----------
+' ACTORES
 actor "Administrador" as Admin
 actor "Propietario" as Prop
 actor "Residente" as Res
 actor "Personal de\nmantenimiento" as Mant
+actor "Miembro de la\ndirectiva" as Directiva
 
-' ---------- Actores secundarios (sistemas externos) ----------
-actor "Módulo de Pagos\n(GRA)" <<system>> as GRA
-actor "Módulo de Comunicación\n(GRF)" <<system>> as GRF
+' SISTEMAS EXTERNOS
+actor "Módulo de Pagos\n(GRA)" as GRA <<system>>
+actor "Módulo de Comunicación\n(GRF)" as GRF <<system>>
+actor "Módulo de Reservas de\nEspacios Comunes (GRD)" as GRD <<system>>
 
-' ---------- Límite del sistema ----------
+' LÍMITE DEL SISTEMA
 rectangle "GRC: Gestión de inmuebles" {
 
-  usecase "CU01\nGestionar inmuebles" as CU01
+  usecase "CU01\nGestionar inmuebles\ny espacios comunes" as CU01
   usecase "CU02\nGestionar catálogo\ndel condominio" as CU02
   usecase "CU03\nGestionar registro\nde propiedad" as CU03
   usecase "CU04\nConsultar inmuebles\ny catálogo" as CU04
@@ -35,7 +40,6 @@ rectangle "GRC: Gestión de inmuebles" {
   usecase "CU06\nCancelar o reprogramar\nagenda" as CU06
   usecase "CU07\nRegistrar evento\nfortuito o reparación" as CU07
   usecase "CU08\nGenerar reporte\nde cambios" as CU08
-
   usecase "CU09\nConsultar disponibilidad" as CU09
   usecase "CU10\nGestionar notificaciones\ny recordatorios" as CU10
   usecase "CU11\nActualizar estado\ndel inmueble" as CU11
@@ -43,7 +47,7 @@ rectangle "GRC: Gestión de inmuebles" {
   usecase "CU13\nRegistrar pago\nde reserva" as CU13
 }
 
-' ---------- Asociaciones ----------
+' ASOCIACIONES
 Admin -- CU01
 Admin -- CU02
 Admin -- CU03
@@ -60,92 +64,136 @@ Res -- CU05
 Res -- CU06
 
 Mant -- CU07
+Directiva -- CU04
 
 GRA -- CU13
 GRF -- CU10
+GRD -- CU04
+GRD -- CU09
 
-' ---------- <<include>> ----------
+' INCLUDE
 CU05 .> CU09 : <<include>>
-CU06 .> CU09 : <<include>>
 CU05 .> CU10 : <<include>>
 CU06 .> CU10 : <<include>>
 CU07 .> CU10 : <<include>>
 CU07 .> CU11 : <<include>>
 CU11 .> CU12 : <<include>>
-CU08 .> CU12 : <<include>>
 
-' ---------- <<extend>> ----------
+' EXTEND
 CU13 .> CU05 : <<extend>>
+
 note on link
   Punto de extensión: Confirmar reserva
   Condición: [la reserva requiere pago]
 end note
 
-' ---------- Anotaciones numeradas ----------
+' ANOTACIONES
 note as N1
   <b>(1) Precondición común</b>
   Usuario autenticado con rol
-  adecuado (módulo GRB).
-  Repetir en cada especificación.
+  adecuado mediante el módulo GRB.
 end note
 
 note right of CU01
-  <b>(2)</b> Tipos: edificio, depto 2 o 3
-  dormitorios, suite, estudio, local.
-  Usar atributo "tipo", no un CU por tipo.
+  <b>(2)</b> Administra edificios, departamentos
+  de 2 o 3 dormitorios, suites,
+  estudios y locales comerciales.
+  Incluye crear y administrar zonas BBQ,
+  salones comunales y zonas recreativas.
 end note
 
 note right of CU02
-  <b>(3)</b> Incluye áreas comunes:
-  punto de contacto con GRD.
+  <b>(3)</b> Mantiene características,
+  dimensiones, servicios y normas.
+  Incluye la información de los
+  inmuebles y espacios comunes.
 end note
 
 note right of CU03
-  <b>(4)</b> ¿Copropiedad (varios dueños)?
-  Guardar historial de traspasos.
+  <b>(4)</b> Validar copropiedad,
+  historial de traspasos y permisos
+  del propietario sobre el registro.
 end note
 
 note right of CU05
-  <b>(5)</b> Regla: sin reservas solapadas
-  del mismo inmueble. Aclarar
-  "reservar" vs "agendar".
+  <b>(5)</b> Sin reservas solapadas
+  del mismo inmueble.
+  Aclarar "reservar" y "agendar".
+  Las reservas de espacios comunes
+  se gestionan en GRD.
 end note
 
 note right of CU06
   <b>(6)</b> Definir plazo de cancelación,
-  penalización y reembolso (GRA).
+  penalización y reembolso con GRA.
+  Consultar disponibilidad al reprogramar;
+  no es necesario al cancelar.
 end note
 
 note right of CU07
-  <b>(7)</b> Bloquea la agenda y dispara
-  reprogramación de reservas afectadas.
+  <b>(7)</b> Registrar la instalación afectada.
+  Si el evento o reparación impide su uso,
+  indicar el periodo de restricción.
+  Definir el tratamiento de las
+  reservas afectadas.
 end note
 
 note right of CU08
-  <b>(8)</b> Filtros: fechas, edificio, tipo,
-  tipo de cambio. Exportar PDF/Excel.
+  <b>(8)</b> Consulta los cambios registrados
+  sin modificar el historial.
+  Propuesta: filtros por fechas,
+  edificio y tipo de cambio.
+  Exportación PDF/Excel por validar.
 end note
 
 note bottom of CU09
-  <b>(9)</b> Reutilizable desde GRD
-  para áreas comunes.
+  <b>(9)</b> GRD consulta las restricciones
+  de uso de los espacios comunes.
+  Combina esta información con sus
+  reservas para determinar disponibilidad.
 end note
 
 note bottom of CU10
-  <b>(10)</b> Disparadores: reserva, cambio
-  de agenda, evento, reparación.
-  Recordatorios = tarea programada.
+  <b>(10)</b> Avisos relacionados con reservas,
+  cambios de agenda, eventos y reparaciones.
+  Coordinar el envío con GRF y definir
+  la programación de recordatorios.
 end note
 
 note bottom of CU11
-  <b>(11)</b> Estados: disponible, reservado,
-  ocupado, en reparación,
-  fuera de servicio.
+  <b>(11)</b> Validar estados:
+  disponible, reservado, ocupado,
+  en reparación y fuera de servicio.
+  Distinguir estado de conservación
+  y disponibilidad por fechas.
 end note
 
 note bottom of CU13
   <b>(12)</b> Solo si la reserva genera cobro.
-  GRA ejecuta el pago; GRC registra
-  el resultado.
+  GRA ejecuta el pago;
+  GRC registra el resultado.
 end note
+
+note left of Res
+  <b>(13)</b> Residente y habitante se
+  representan como un único actor:
+  Residente.
+end note
+
+note left of Directiva
+  <b>(14)</b> Consulta inmuebles y catálogo.
+  La reserva de salas se realiza en GRD.
+  Validar su participación administrativa
+  en GRC y la coordinación de asambleas.
+end note
+
+note bottom of GRD
+  <b>(15) Integración GRC–GRD</b>
+  GRC crea y administra zonas BBQ,
+  salones comunales y áreas recreativas.
+  GRD consulta su información y
+  gestiona las reservas sin duplicar
+  el registro de estos espacios.
+end note
+
 @enduml
