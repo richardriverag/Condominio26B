@@ -1,0 +1,232 @@
+@startuml GRC3_Clases
+
+title GRC
+top to bottom direction
+hide circle
+
+skinparam shadowing false
+skinparam linetype ortho
+skinparam roundcorner 12
+skinparam nodesep 55
+skinparam ranksep 70
+skinparam padding 5
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam ArrowColor #315981
+
+skinparam class {
+ BackgroundColor #F8FBFF
+ HeaderBackgroundColor #D9E9FC
+ BorderColor #315981
+ FontColor #203B5A
+}
+
+skinparam interface {
+ BackgroundColor #EFF8F4
+ BorderColor #39786D
+ FontColor #24584F
+}
+
+skinparam package {
+ BackgroundColor #FFFFFF
+ BorderColor #94ABC5
+ FontColor #25466D
+}
+
+' ========================================
+' 1. CATALOGO E INMUEBLES
+' ========================================
+
+package "01 - Catalogo e Inmuebles" {
+
+ abstract class Inmueble {
+  # idInmueble : int
+  # codigo : String
+  # superficieM2 : double
+  # estadoFisico : EstadoFisico
+  --
+  + cambiarEstado(nuevo : EstadoFisico)
+ }
+
+ class Edificio {
+  - idEdificio : int
+  - nombre : String
+  - direccion : String
+ }
+
+ class UnidadPrivativa {
+  - tipo : TipoUnidad
+  - habitaciones : int
+  - piso : int
+ }
+
+ class EspacioComun {
+  - tipo : TipoEspacio
+  - aforoMaximo : int
+  - normasUso : String
+ }
+
+ class CatalogoCondominio {
+  - fechaActualizacion : Date
+  --
+  + actualizarCaracteristicas()
+  + consultarCatalogo()
+ }
+
+ enum EstadoFisico {
+  OPERATIVO
+  EN_REPARACION
+  FUERA_DE_SERVICIO
+ }
+
+ enum TipoUnidad {
+  DEPARTAMENTO
+  SUITE
+  ESTUDIO
+  LOCAL_COMERCIAL
+ }
+
+ enum TipoEspacio {
+  BBQ
+  SALON_COMUNAL
+  AREA_RECREATIVA
+ }
+
+ Inmueble <|-- UnidadPrivativa
+ Inmueble <|-- EspacioComun
+
+ Edificio "1" o-- "0..*" UnidadPrivativa : alberga
+ CatalogoCondominio "1" o-- "0..*" Inmueble : cataloga
+
+ Inmueble ..> EstadoFisico
+ UnidadPrivativa ..> TipoUnidad
+ EspacioComun ..> TipoEspacio
+}
+
+' ========================================
+' 2. OPERACIONES DEL GRC
+' ========================================
+
+package "02 - Gestion del Inmueble" {
+
+ class RegistroPropiedad {
+  - idRegistro : int
+  - fechaInicio : Date
+  - fechaFin : Date
+  - porcentaje : decimal
+  --
+  + registrarTraspaso()
+ }
+
+ class AgendaInmueble {
+  - idAgenda : int
+  - inicio : DateTime
+  - fin : DateTime
+  - estado : EstadoAgenda
+  --
+  + verificarSolapamiento() : boolean
+  + cancelar()
+  + reprogramar()
+ }
+
+ class CasoFortuito {
+  - idCaso : int
+  - descripcion : String
+  - inicioRestriccion : DateTime
+  - finRestriccion : DateTime
+  --
+  + registrar()
+  + actualizarEstado()
+ }
+
+ class HistorialCambio {
+  - fecha : DateTime
+  - tipoCambio : String
+  - detalle : String
+  --
+  + consultarCambios()
+ }
+
+ enum EstadoAgenda {
+  PENDIENTE
+  CONFIRMADA
+  CANCELADA
+ }
+
+ AgendaInmueble ..> EstadoAgenda
+
+ CasoFortuito "1" --> "0..*" HistorialCambio : documenta
+}
+
+' ========================================
+' 3. INTEGRACIONES EXTERNAS
+' ========================================
+
+package "03 - Integracion con otros Modulos" {
+
+ interface "IUsuariosGRB" as GRB {
+  + validarRol()
+  + consultarTitular()
+ }
+
+ interface "IReservasGRD" as GRD {
+  + consultarRestricciones()
+ }
+
+ interface "IComunicacionGRF" as GRF {
+  + enviarAviso()
+ }
+
+ interface "IPagosGRA" as GRA {
+  + procesarCobro()
+  + consultarResultado()
+ }
+}
+
+' ========================================
+' 4. RELACIONES DEL DOMINIO
+' ========================================
+
+UnidadPrivativa "1" -- "0..*" RegistroPropiedad : titularidad
+
+UnidadPrivativa "1" -- "0..*" AgendaInmueble : agenda
+
+Inmueble "1" -- "0..*" CasoFortuito : incidencias
+
+Inmueble "1" -- "0..*" HistorialCambio : cambios
+
+' ========================================
+' 5. INTEGRACIONES ENTRE MODULOS
+' ========================================
+
+RegistroPropiedad ..> GRB : titular y rol
+
+EspacioComun ..> GRD : reglas de uso
+
+CasoFortuito ..> GRF : solicitar aviso
+
+AgendaInmueble ..> GRA : cobro condicional
+
+' ========================================
+' 6. REGLAS DEL PROYECTO
+' ========================================
+
+legend bottom
+
+|= Referencia |= Responsabilidad |
+| CU01-CU02 | GRC gestiona inmuebles, catalogo y areas comunes. |
+| CU03 | Propiedad, copropiedad y traspasos; usuarios en GRB. |
+| CU04-CU06 | GRC agenda inmuebles; GRD reserva espacios comunes. |
+| CU07-CU08 | Incidencias, reparaciones y reportes. |
+| CU09 | Disponibilidad segun restricciones y fechas. |
+| CU10 | GRC solicita avisos; GRF los envia. |
+| CU11-CU12 | Estado fisico e historial de cambios. |
+| CU13 | GRA procesa los pagos; GRC registra resultados. |
+| Usuarios | Residente y habitante representan el mismo rol. |
+| Directiva | Validar permisos para asambleas y administracion. |
+
+endlegend
+
+@enduml
