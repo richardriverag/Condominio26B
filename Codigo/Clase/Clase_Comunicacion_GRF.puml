@@ -1,0 +1,254 @@
+@startuml
+scale 1.5
+skinparam linetype ortho
+skinparam backgroundColor #FFFFFF
+skinparam DiagramMargin 40
+skinparam PackagePadding 18
+skinparam padding 6
+skinparam classAttributeIconSize 0
+skinparam roundcorner 6
+skinparam shadowing false
+skinparam nodesep 35
+skinparam ranksep 45
+
+skinparam package {
+    BorderColor #7F8C8D
+    FontStyle bold
+    FontSize 13
+    Margin 15
+}
+
+skinparam class {
+    BackgroundColor #FFFFFF
+    BorderColor #5D6D7E
+    ArrowColor #34495E
+    HeaderBackgroundColor #F8F9F9
+    FontSize 11
+}
+
+skinparam enum {
+    BackgroundColor #FFFFFF
+    BorderColor #5D6D7E
+    HeaderBackgroundColor #F2F4F4
+    FontSize 11
+}
+
+title
+  <size:20><b>Condominio26B · Módulo de Comunicación</b></size>
+end title
+header
+  <size:12>Diagrama de clases UML · Grupo F</size>
+endheader
+
+package "01 · Actores y roles" #EBF5FB {
+    abstract class Usuario {
+        - id : Id
+        - nombre : String
+        - correo : String
+        - rol : RolUsuario
+        + estaActivo() : Boolean
+    }
+
+    enum RolUsuario {
+        ADMINISTRADOR
+        RESIDENTE
+        TRABAJADOR
+    }
+
+    class Administrador {
+        - condominioId : Id
+        + puedeGestionarAnuncios() : Boolean
+    }
+
+    class Residente {
+        - unidadId : Id
+    }
+
+    class Trabajador {
+        - area : String
+    }
+
+    Usuario -left-> "1" RolUsuario
+    Usuario <|-- Administrador
+    Usuario <|-- Residente
+    Usuario <|-- Trabajador
+    Administrador -[hidden]right- Residente
+    Residente -[hidden]right- Trabajador
+}
+
+package "02 · Comunicaciones y anuncios" #E8F8F5 {
+    abstract class Comunicacion {
+        - id : Id
+        - remitenteId : Id
+        - contenido : String
+        - enviadaEn : Instante
+        - tipo : TipoComunicacion
+    }
+
+    enum TipoComunicacion {
+        MENSAJE_RESIDENTE
+        COMUNICADO_TRABAJADOR
+        MENSAJE_GLOBAL
+        MENSAJE_DIRECTO
+    }
+
+    class MensajeResidente {
+        - destinatarioId : Id
+    }
+
+    class ComunicadoTrabajador {
+        - destinatarioId : Id
+    }
+
+    class MensajeGlobal {
+        - alcance : String
+    }
+
+    class MensajeDirecto {
+        - destinatarioId : Id
+    }
+
+    class AnuncioGeneral {
+        - id : Id
+        - titulo : String
+        - contenido : String
+        - publicadoEn : Instante
+        - estado : EstadoAnuncio
+        + modificar(titulo : String,\n  contenido : String) : void
+        + eliminar() : void
+    }
+
+    enum EstadoAnuncio {
+        ACTIVO
+        MODIFICADO
+        ELIMINADO
+    }
+
+    Comunicacion -right-> "1" TipoComunicacion
+    Comunicacion <|-- MensajeResidente
+    Comunicacion <|-- ComunicadoTrabajador
+    Comunicacion <|-- MensajeGlobal
+    Comunicacion <|-- MensajeDirecto
+    MensajeResidente -[hidden]right- ComunicadoTrabajador
+    ComunicadoTrabajador -[hidden]right- MensajeGlobal
+    MensajeGlobal -[hidden]right- MensajeDirecto
+
+    AnuncioGeneral -right-> "1" EstadoAnuncio
+    MensajeResidente -[hidden]down- AnuncioGeneral
+}
+
+package "03 · Notificaciones y reportes" #FEF9E7 {
+    class Notificacion <<inmutable>> {
+        - id : Id
+        - comunicacionId : Id
+        - destinatarioId : Id
+        - generadaEn : Instante
+        - estado : EstadoNotificacion
+        + marcarLeida(fecha : Instante) : void
+    }
+
+    enum EstadoNotificacion {
+        PENDIENTE
+        ENVIADA
+        LEIDA
+        FALLIDA
+    }
+
+    class Reporte {
+        - id : Id
+        - autorId : Id
+        - descripcion : String
+        - creadoEn : Instante
+        - estado : EstadoReporte
+        + adjuntarEvidencia(evidencia : Evidencia) : void
+    }
+
+    enum EstadoReporte {
+        ABIERTO
+        EN_REVISION
+        CERRADO
+    }
+
+    class Evidencia {
+        - id : Id
+        - reporteId : Id
+        - archivoRef : String
+        - tipoArchivo : String
+        - adjuntadaEn : Instante
+    }
+
+    Notificacion -right-> "1" EstadoNotificacion
+    Notificacion -[hidden]down- Reporte
+    Reporte -right-> "1" EstadoReporte
+    Reporte "1" o-- "0..*" Evidencia
+}
+
+package "04 · Servicios de aplicación" #F4ECF7 {
+    class GestionAnuncios <<servicio>> {
+        + modificarAnuncio(actor : Administrador,\n  anuncioId : Id, titulo : String,\n  contenido : String) : AnuncioGeneral
+        + eliminarAnuncio(actor : Administrador,\n  anuncioId : Id) : void
+    }
+
+    class EnvioComunicacion <<servicio transaccional>> {
+        + enviarMensajeResidente(actor : Administrador,\n  destino : Residente, contenido : String) : MensajeResidente
+        + enviarComunicadoTrabajador(actor : Administrador,\n  destino : Trabajador, contenido : String) : ComunicadoTrabajador
+        + enviarMensajeGlobal(actor : Administrador,\n  contenido : String) : MensajeGlobal
+        + enviarMensajeDirecto(actor : Usuario,\n  destino : Usuario, contenido : String) : MensajeDirecto
+    }
+
+    class GestionReportes <<servicio>> {
+        + crearReporte(actor : Usuario,\n  descripcion : String) : Reporte
+        + adjuntarEvidencia(actor : Usuario,\n  reporteId : Id, archivoRef : String) : Evidencia
+    }
+
+    class PoliticaAcceso <<servicio>> {
+        + exigirAdministrador(actor : Usuario) : void
+        + exigirUsuarioActivo(actor : Usuario) : void
+    }
+
+    GestionAnuncios -right[hidden]- EnvioComunicacion
+    EnvioComunicacion -right[hidden]- GestionReportes
+    EnvioComunicacion -down[hidden]- PoliticaAcceso
+
+    GestionAnuncios ..> PoliticaAcceso
+    EnvioComunicacion ..> PoliticaAcceso
+    GestionReportes ..> PoliticaAcceso
+}
+
+package "05 · Contratos externos" #EAEDED {
+    interface DespachadorNotificaciones {
+        + despachar(comunicacion : Comunicacion,\n  destinatarios : List<Usuario>) : List<Notificacion>
+    }
+
+    interface AlmacenEvidencia {
+        + guardarArchivo(archivoRef : String,\n  tipo : String) : String
+    }
+
+    class AdaptadorNotificaciones <<adaptador>> {
+        + enviarNotificacionPush(notificacion : Notificacion) : Boolean
+        + emitirEventoEntrega() : void
+    }
+
+    DespachadorNotificaciones -[hidden]down- AlmacenEvidencia
+    DespachadorNotificaciones <|.. AdaptadorNotificaciones
+}
+
+Administrador "1" -right-> "0..*" AnuncioGeneral
+Administrador "1" -right-> "0..*" Comunicacion
+Usuario "1" -right-> "0..*" Reporte
+
+Comunicacion "1" *-right- "1..*" Notificacion
+
+GestionAnuncios .up.> AnuncioGeneral
+EnvioComunicacion .up.> Comunicacion
+GestionReportes .up.> Reporte
+
+EnvioComunicacion .right.> DespachadorNotificaciones
+GestionReportes .right.> AlmacenEvidencia
+
+Trabajador -[hidden]right-> Comunicacion
+TipoComunicacion -[hidden]right-> Notificacion
+Administrador -[hidden]down-> GestionAnuncios
+AnuncioGeneral -[hidden]down-> EnvioComunicacion
+Evidencia -[hidden]down-> DespachadorNotificaciones
+@enduml
