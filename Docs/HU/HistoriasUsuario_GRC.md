@@ -1,395 +1,187 @@
 # GRC – Módulo de Gestión de Inmuebles
 
-## HU-GRC-01 – Administrar inmuebles
+Actualización de historias de usuario – GRC
 
-**Caso de uso:** GRC-CU01
+HU-GRC-01 – Administrar inmuebles
 
-**Actor principal:** Administrador.
+Caso de uso: GRC-CU01
 
+Actor principal: Administrador.
 
-### Historia de usuario
+Historia de usuario
 
-Como administrador del condominio, quiero gestionar los inmuebles y mantener actualizado su estado para conocer cuáles pueden utilizarse y tomar decisiones sobre su disponibilidad.
+Como administrador del condominio, quiero gestionar los inmuebles y espacios comunes, incluyendo su registro y estado actual, para mantener un control de las instalaciones y determinar cuáles se encuentran en condiciones de ser utilizadas.
 
+Criterios de aceptación
 
-### Criterios de aceptación
+Escenario 1: Registrar un inmueble
 
-
-#### Escenario 1: Registrar un inmueble
-
-- Dado que el administrador necesita incorporar un nuevo inmueble.
-- Cuando registra su información y estado inicial.
+- Dado que el administrador dispone de la información de un nuevo inmueble.
+- Cuando registra sus características y estado inicial.
 - Entonces el inmueble queda registrado.
 - Y su información está disponible para consulta.
 
-#### Escenario 2: Actualizar el estado de un inmueble
+Escenario 2: Registrar un espacio común
 
-- Dado que existe un inmueble registrado.
+- Dado que el condominio dispone de un espacio común que aún no se encuentra registrado.
+- Cuando el administrador registra su identificación, tipo, características y estado inicial.
+- Entonces el espacio común queda registrado en el módulo de Gestión de Inmuebles.
+
+Escenario 3: Actualizar el estado de un inmueble o espacio común
+
+- Dado que existe un inmueble o espacio común registrado.
 - Cuando el administrador modifica su estado.
-- Entonces el inmueble refleja el nuevo estado.
+- Entonces el inmueble o espacio común refleja el nuevo estado.
 - Y la información anterior deja de presentarse como vigente.
+
+Escenario 4: Compartir la información de un espacio común con GRD
+
+- Dado que existe un espacio común registrado en GRC.
+- Cuando el módulo de Reservas de Espacios Comunes consulta su información.
+- Entonces obtiene la identificación, características y estado vigente del espacio.
+- Y no se requiere registrar nuevamente el mismo espacio en GRD.
 
 ---
 
-## HU-GRC-02 – Actualizar catálogo
+HU-GRC-02 – Actualizar catálogo
 
-**Caso de uso:** GRC-CU02
+Caso de uso: GRC-CU02
 
-**Actor principal:** Administrador.
+Actor principal: Administrador.
 
+Historia de usuario
 
-### Historia de usuario
+Como administrador del condominio, quiero mantener actualizadas las características, servicios y normas de los inmuebles y espacios comunes para proporcionar información confiable que permita a los residentes conocer las instalaciones y sus condiciones de uso.
 
-Como administrador del condominio, quiero actualizar las características, servicios y normas de los inmuebles para proporcionar información confiable que permita a los habitantes tomar decisiones antes de realizar una reserva.
+Criterios de aceptación
 
-
-### Criterios de aceptación
-
-
-#### Escenario 1: Actualizar las características de un inmueble
+Escenario 1: Actualizar las características de un inmueble
 
 - Dado que existe un inmueble registrado en el catálogo.
 - Cuando el administrador modifica sus características.
-- Entonces el catálogo refleja la información actualizada.
-- Y los habitantes pueden consultar dicha información.
+- Entonces el catálogo presenta la información actualizada.
 
-#### Escenario 2: Actualizar los servicios y normas
+Escenario 2: Actualizar las características de un espacio común
 
-- Dado que un inmueble tiene servicios y normas registrados.
+- Dado que existe un espacio común registrado en el catálogo.
+- Cuando el administrador modifica sus características.
+- Entonces el catálogo refleja las características actualizadas del espacio correspondiente.
+
+Escenario 3: Actualizar los servicios y normas
+
+- Dado que un inmueble o espacio común tiene servicios y normas registrados.
 - Cuando el administrador modifica esta información.
 - Entonces el catálogo presenta los servicios y normas vigentes.
 
 ---
 
-## HU-GRC-03 – Asignar propiedad
+HU-GRC-04 – Consultar catálogo
 
-**Caso de uso:** GRC-CU03
+Caso de uso: GRC-CU04
 
-**Actor principal:** Administrador.
+Actor principal: Residente.
 
+Historia de usuario
 
-### Historia de usuario
+Como residente del condominio, quiero conocer las características, servicios y condiciones de uso de los inmuebles y espacios comunes para identificar las instalaciones que mejor se ajustan a mis necesidades.
 
-Como administrador del condominio, quiero asociar cada inmueble con su propietario correspondiente para identificar a quién pertenece y mantener un registro confiable de las propiedades del condominio.
+Criterios de aceptación
 
+Escenario 1: Consultar el catálogo
 
-### Criterios de aceptación
+- Dado que existen inmuebles y espacios comunes registrados.
+- Cuando el residente consulta el catálogo.
+- Entonces puede identificar las instalaciones ofrecidas por el condominio.
 
+Escenario 2: Consultar la información de un inmueble
 
-#### Escenario 1: Asignar un propietario a un inmueble
-
-- Dado que existe un inmueble registrado.
-- Y existe un propietario registrado.
-- Cuando el administrador establece la relación de propiedad.
-- Entonces el inmueble queda asociado al propietario correspondiente.
-
-#### Escenario 2: Consultar la propiedad de un inmueble
-
-- Dado que un inmueble tiene un propietario asignado.
-- Cuando el administrador consulta su información de propiedad.
-- Entonces puede identificar al propietario asociado.
-
-#### Escenario 3: Asignar una propiedad a un propietario inexistente
-
-- Dado que existe un inmueble registrado.
-- Cuando el administrador intenta asociarlo con un propietario no registrado.
-- Entonces el sistema informa que el propietario no existe.
-- Y no establece la asociación.
-
----
-
-## HU-GRC-04 – Consultar catálogo
-
-**Caso de uso:** GRC-CU04
-
-**Actor principal:** Habitante.
-
-
-### Historia de usuario
-
-Como habitante del condominio, quiero consultar y comparar las características de los inmuebles ofrecidos para identificar cuál se ajusta mejor a mis necesidades antes de realizar una reserva.
-
-
-### Criterios de aceptación
-
-
-#### Escenario 1: Consultar los inmuebles del catálogo
-
-- Dado que existen inmuebles registrados en el catálogo.
-- Cuando el habitante consulta el catálogo.
-- Entonces puede conocer los inmuebles ofrecidos.
-
-#### Escenario 2: Consultar las características de un inmueble
-
-- Dado que existe un inmueble en el catálogo.
-- Cuando el habitante consulta su información.
+- Dado que existe un inmueble registrado en el catálogo.
+- Cuando el residente consulta su información.
 - Entonces puede conocer sus características, servicios y normas aplicables.
 
-#### Escenario 3: Consultar un catálogo sin inmuebles
+Escenario 3: Consultar la información de un espacio común
 
-- Dado que no existen inmuebles registrados en el catálogo.
-- Cuando el habitante consulta el catálogo.
-- Entonces el sistema informa que no existen inmuebles registrados.
+- Dado que existe un espacio común registrado en el catálogo.
+- Cuando el residente consulta su información.
+- Entonces puede conocer sus características y condiciones de uso.
 
----
+Escenario 4: Consultar un catálogo vacío
 
-## HU-GRC-05 – Reservar inmueble
-
-**Caso de uso:** GRC-CU05
-
-**Actor principal:** Habitante.
-
-
-### Historia de usuario
-
-Como habitante del condominio, quiero reservar un inmueble disponible en el periodo que necesito para asegurar su uso y organizar mis actividades sin conflictos con otras reservas.
-
-
-### Criterios de aceptación
-
-
-#### Escenario 1: Reservar un inmueble disponible
-
-- Dado que el inmueble está disponible durante el periodo solicitado.
-- Cuando el habitante realiza la reserva.
-- Entonces la reserva queda asociada al habitante y al inmueble.
-- Y el periodo reservado deja de estar disponible.
-- Y se genera el aviso correspondiente.
-
-#### Escenario 2: Reservar un inmueble ocupado
-
-- Dado que el inmueble tiene una reserva durante el periodo solicitado.
-- Cuando el habitante intenta reservarlo en ese mismo periodo.
-- Entonces el sistema informa que el inmueble no está disponible.
-- Y no registra la nueva reserva.
-
-#### Escenario 3: Reservar un inmueble en reparación
-
-- Dado que un inmueble no está disponible debido a una reparación.
-- Cuando el habitante intenta reservarlo durante el periodo afectado.
-- Entonces el sistema informa que el inmueble no está disponible.
-- Y no registra la reserva.
+- Dado que no existen inmuebles ni espacios comunes registrados en el catálogo.
+- Cuando el residente consulta el catálogo.
+- Entonces el sistema informa que no existen instalaciones registradas.
 
 ---
 
-## HU-GRC-06 – Reprogramar agenda
+HU-GRC-07 – Registrar reparación
 
-**Caso de uso:** GRC-CU06
+Caso de uso: GRC-CU07
 
-**Actor principal:** Habitante.
+Actor principal: Personal de mantenimiento.
 
+Historia de usuario
 
-### Historia de usuario
+Como responsable de mantenimiento, quiero registrar las reparaciones de los inmuebles y espacios comunes para facilitar la coordinación de los trabajos y evitar que las instalaciones sean utilizadas cuando no se encuentren en condiciones adecuadas.
 
-Como habitante del condominio, quiero cambiar las fechas de una reserva existente según la disponibilidad del inmueble para adaptar mis planes cuando surjan imprevistos.
+Criterios de aceptación
 
+Escenario 1: Registrar una reparación
 
-### Criterios de aceptación
-
-
-#### Escenario 1: Reprogramar una reserva a un periodo disponible
-
-- Dado que el habitante tiene una reserva registrada.
-- Y el inmueble está disponible durante el nuevo periodo solicitado.
-- Cuando el habitante reprograma la reserva.
-- Entonces la reserva queda asociada al nuevo periodo.
-- Y se libera el periodo reservado anteriormente.
-- Y se genera un aviso sobre la reprogramación.
-
-#### Escenario 2: Reprogramar una reserva a un periodo ocupado
-
-- Dado que el habitante tiene una reserva registrada.
-- Y el inmueble no está disponible durante el nuevo periodo solicitado.
-- Cuando el habitante intenta reprogramar la reserva.
-- Entonces el sistema informa que el nuevo periodo no está disponible.
-- Y conserva la reserva original.
-
----
-
-## HU-GRC-07 – Registrar reparación
-
-**Caso de uso:** GRC-CU07
-
-**Actor principal:** Personal de mantenimiento.
-
-
-### Historia de usuario
-
-Como responsable de mantenimiento, quiero registrar las reparaciones de los inmuebles y su afectación sobre el uso de estos para facilitar la coordinación de los trabajos y evitar que se utilicen inmuebles que no estén en condiciones adecuadas.
-
-
-### Criterios de aceptación
-
-
-#### Escenario 1: Registrar una reparación
-
-- Dado que existe un inmueble que requiere una reparación.
+- Dado que existe un inmueble o espacio común que requiere una reparación.
 - Cuando el responsable de mantenimiento registra la reparación.
-- Entonces la reparación queda asociada al inmueble correspondiente.
+- Entonces la reparación queda asociada a la instalación correspondiente.
 
-#### Escenario 2: Registrar una reparación que afecta la disponibilidad
+Escenario 2: Registrar una reparación que impide el uso de un inmueble
 
-- Dado que un inmueble requiere una reparación que impide su uso.
-- Cuando el responsable de mantenimiento registra la reparación.
-- Entonces la disponibilidad del inmueble refleja el periodo afectado.
+- Dado que un inmueble requiere una reparación que impide su utilización.
+- Cuando el responsable de mantenimiento registra la reparación y el periodo afectado.
+- Entonces la disponibilidad del inmueble refleja la restricción de uso.
 
-#### Escenario 3: Registrar una reparación que afecta una reserva
+Escenario 3: Registrar una reparación que impide el uso de un espacio común
+
+- Dado que un espacio común requiere una reparación que impide su utilización.
+- Cuando el responsable de mantenimiento registra la reparación y el periodo afectado.
+- Entonces la información del espacio común refleja la restricción de uso.
+- Y GRD puede consultar el periodo afectado al gestionar las reservas.
+
+Escenario 4: Registrar una reparación que afecta una reserva de inmueble
 
 - Dado que un inmueble tiene una reserva registrada.
 - Y requiere una reparación durante el periodo reservado.
 - Cuando el responsable de mantenimiento registra la reparación.
-- Entonces se genera un aviso dirigido al habitante afectado.
+- Entonces se genera un aviso dirigido al residente afectado.
 - Y el aviso identifica el inmueble y la reserva afectados.
 
 ---
 
-## HU-GRC-08 – Reporte de cambios
+HU-GRC-08 – Reporte de cambios
 
-**Caso de uso:** GRC-CU08
+Caso de uso: GRC-CU08
 
-**Actor principal:** Administrador.
+Actor principal: Administrador.
 
+Historia de usuario
 
-### Historia de usuario
+Como administrador del condominio, quiero conocer los cambios registrados en los inmuebles y espacios comunes para identificar la evolución de su estado y tomar decisiones relacionadas con su conservación, mantenimiento y administración.
 
-Como administrador del condominio, quiero consultar los cambios que se han producido en los inmuebles a lo largo del tiempo para identificar cómo ha evolucionado su estado y tomar decisiones sobre su gestión y mantenimiento.
+Criterios de aceptación
 
+Escenario 1: Consultar el reporte de cambios
 
-### Criterios de aceptación
-
-
-#### Escenario 1: Consultar el reporte de cambios
-
-- Dado que existen cambios registrados en los inmuebles.
+- Dado que existen cambios registrados en los inmuebles o espacios comunes.
 - Cuando el administrador consulta el reporte de cambios.
-- Entonces puede identificar los inmuebles afectados.
-- Y los cambios registrados en cada uno de ellos.
+- Entonces puede identificar las instalaciones afectadas.
+- Y los cambios registrados en cada una de ellas.
 
-#### Escenario 2: Consultar el historial de cambios de un inmueble
+Escenario 2: Consultar el historial de una instalación
 
-- Dado que un inmueble tiene cambios registrados.
+- Dado que un inmueble o espacio común tiene cambios registrados.
 - Cuando el administrador consulta su historial.
 - Entonces puede identificar los cambios realizados.
 - Y el orden cronológico en que ocurrieron.
 
-#### Escenario 3: Consultar un inmueble sin cambios registrados
+Escenario 3: Consultar una instalación sin cambios registrados
 
-- Dado que un inmueble no tiene cambios registrados.
+- Dado que un inmueble o espacio común no tiene cambios registrados.
 - Cuando el administrador consulta su historial.
 - Entonces el sistema informa que no existen cambios registrados.
-
----
-
-## HU-GRC-09 – Consultar disponibilidad
-
-**Caso de uso:** GRC-CU09
-
-**Usuario beneficiario:** Habitante.
-
-
-### Historia de usuario
-
-Como habitante del condominio, quiero conocer los periodos en los que un inmueble se encuentra disponible para elegir fechas de uso que no coincidan con reservas existentes o periodos de indisponibilidad.
-
-
-### Criterios de aceptación
-
-
-#### Escenario 1: Consultar un periodo disponible
-
-- Dado que un inmueble no tiene reservas ni restricciones de uso durante un periodo.
-- Cuando se consulta su disponibilidad para dicho periodo.
-- Entonces el sistema indica que el inmueble está disponible.
-
-#### Escenario 2: Consultar un periodo reservado
-
-- Dado que un inmueble tiene una reserva registrada durante un periodo.
-- Cuando se consulta su disponibilidad para dicho periodo.
-- Entonces el sistema indica que el inmueble no está disponible.
-
-#### Escenario 3: Consultar un periodo afectado por una reparación
-
-- Dado que un inmueble no puede utilizarse durante un periodo de reparación.
-- Cuando se consulta su disponibilidad para dicho periodo.
-- Entonces el sistema indica que el inmueble no está disponible.
-
----
-
-## HU-GRC-10 – Avisos y recordatorios
-
-**Caso de uso:** GRC-CU10
-
-**Usuario beneficiario:** Habitante.
-
-
-### Historia de usuario
-
-Como habitante del condominio, quiero recibir recordatorios sobre mis reservas y avisos acerca de cambios que afecten la disponibilidad de los inmuebles para anticiparme a imprevistos y reorganizar mis actividades oportunamente.
-
-
-### Criterios de aceptación
-
-
-#### Escenario 1: Recibir un aviso de reserva
-
-- Dado que un habitante solicita la reserva de un inmueble disponible.
-- Cuando la reserva se registra correctamente.
-- Entonces el habitante recibe un aviso con el inmueble y el periodo reservado.
-
-#### Escenario 2: Recibir un recordatorio de reserva
-
-- Dado que el habitante tiene una reserva próxima.
-- Cuando se cumple el momento establecido para enviar el recordatorio.
-- Entonces el habitante recibe un recordatorio.
-- Y puede identificar el inmueble y el periodo reservado.
-
-#### Escenario 3: Recibir un aviso de reprogramación
-
-- Dado que el habitante tiene una reserva registrada.
-- Cuando la reserva se reprograma correctamente.
-- Entonces el habitante recibe un aviso con el nuevo periodo reservado.
-
-#### Escenario 4: Recibir un aviso por reparación
-
-- Dado que el habitante tiene una reserva registrada.
-- Cuando una reparación afecta la disponibilidad del inmueble reservado.
-- Entonces el habitante recibe un aviso sobre la afectación.
-- Y puede identificar la reserva comprometida.
-
----
-
-## HU-GRC-13 – Pago de reserva
-
-**Caso de uso:** GRC-CU13
-
-**Usuario beneficiario:** Habitante.
-
-
-### Historia de usuario
-
-Como habitante del condominio, quiero efectuar el pago correspondiente a mi reserva cuando sea requerido para cumplir con la obligación económica asociada al uso del inmueble.
-
-
-### Criterios de aceptación
-
-
-#### Escenario 1: Realizar el pago de una reserva
-
-- Dado que una reserva requiere un pago.
-- Y el importe correspondiente está establecido.
-- Cuando el habitante realiza el pago correctamente.
-- Entonces el pago queda asociado a la reserva correspondiente.
-- Y se registra mediante el módulo de pagos y finanzas.
-
-#### Escenario 2: Realizar una reserva que no requiere pago
-
-- Dado que el inmueble seleccionado no requiere un pago por su reserva.
-- Cuando el habitante realiza la reserva.
-- Entonces no se exige ningún pago asociado.
-
-#### Escenario 3: Realizar un pago que no se completa
-
-- Dado que una reserva requiere un pago.
-- Cuando el habitante intenta realizarlo sin completarlo correctamente.
-- Entonces el pago no se registra como efectuado.
-- Y la obligación económica permanece pendiente.
