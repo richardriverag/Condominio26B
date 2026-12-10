@@ -1,0 +1,108 @@
+@startuml C4_GRC
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+title C4_GRC
+
+LAYOUT_TOP_DOWN()
+
+skinparam shadowing false
+skinparam linetype ortho
+skinparam nodesep 95
+skinparam ranksep 105
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam wrapWidth 210
+skinparam maxMessageSize 40
+
+' ACTORES
+Person(propietario, "Propietario", "Consulta inmuebles a su nombre\ny registros de propiedad.")
+Person(administrador, "Administrador", "Registra unidades, administra\nel catalogo y actualiza estados.")
+Person(presidente, "Presidente / Directiva", "Participa en la administracion\ny reporta situaciones especiales.")
+
+Container_Boundary(grc, "Aplicacion de escritorio - Modulo GRC") {
+
+  ' CAPA VISTA
+  Component(vProp, "Vista de propiedades", "JavaFX", "Registro y consulta de edificios,\ndepartamentos, suites, estudios y locales.")
+  Component(vCat, "Vista de catalogo", "JavaFX", "Caracteristicas, normas, servicios\ny areas compartidas del condominio.")
+  Component(vInc, "Vista de incidencias", "JavaFX", "Registro de averias, reparaciones\ny eventos fortuitos.")
+
+  ' CAPA CONTROLADOR
+  Component(cProp, "Controlador de propiedades", "JavaFX Controller", "Recibe solicitudes de inmuebles\ny valida los datos de entrada.")
+  Component(cCat, "Controlador de catalogo", "JavaFX Controller", "Coordina cambios de caracteristicas\ny areas comunes.")
+  Component(cInc, "Controlador de incidencias", "JavaFX Controller", "Coordina reportes, actualizaciones\nde estado y solicitudes de aviso.")
+
+  ' CAPA SERVICIO
+  Component(sProp, "Servicio de inmuebles", "Java Service", "Gestiona unidades y relacion\nde cada inmueble con su propietario.")
+  Component(sCat, "Servicio de catalogo", "Java Service", "Mantiene dimensiones, habitaciones,\nservicios y espacios recreativos.")
+  Component(sInc, "Servicio de incidencias", "Java Service", "Procesa cambios de estado,\nreparaciones y casos fortuitos.")
+
+  ' CAPA REPOSITORIO E INTEGRACION
+  Component(rProp, "Repositorio de inmuebles", "Java DAO", "Guarda unidades, caracteristicas\ny registros de propiedad.")
+  Component(rInc, "Repositorio de incidencias", "Java DAO", "Guarda reportes y el historial\nde cambios de los inmuebles.")
+  Component(bridge, "Adaptador de integraciones", "Java API / Adaptador", "Centraliza consultas de usuarios,\nreservas, comunicacion y pagos.")
+}
+
+' CONTENEDORES EXTERNOS
+ContainerDb(db, "Base de datos GRC", "BD relacional propuesta", "Inmuebles, catalogo, propiedad\ne historial de incidencias.")
+Container(grb, "GRB - Usuarios", "Modulo externo", "Cuentas, propietarios, roles\ny permisos de acceso.")
+Container(grd, "GRD - Reservas", "Modulo externo", "Disponibilidad, reservas\ny cancelaciones de espacios.")
+Container(grf, "GRF - Comunicacion", "Modulo externo", "Envio de notificaciones,\nmensajes y comunicados.")
+Container(gra, "GRA - Pagos", "Modulo externo", "Registro de pagos y obligaciones.\nConexion con GRC por validar.")
+
+' ALINEACION VISUAL
+Lay_R(propietario, administrador)
+Lay_R(administrador, presidente)
+Lay_R(vProp, vCat)
+Lay_R(vCat, vInc)
+Lay_R(cProp, cCat)
+Lay_R(cCat, cInc)
+Lay_R(sProp, sCat)
+Lay_R(sCat, sInc)
+Lay_R(rProp, rInc)
+Lay_R(rInc, bridge)
+Lay_D(grb, grd)
+Lay_D(grd, grf)
+Lay_D(grf, gra)
+Lay_R(bridge, grb)
+
+' ACTORES Y VISTAS
+Rel_D(propietario, vProp, "")
+Rel_D(administrador, vCat, "")
+Rel_D(presidente, vInc, "")
+
+' VISTAS Y CONTROLADORES
+Rel_D(vProp, cProp, "")
+Rel_D(vCat, cCat, "")
+Rel_D(vInc, cInc, "")
+
+' CONTROLADORES Y SERVICIOS
+Rel_D(cProp, sProp, "")
+Rel_D(cCat, sCat, "")
+Rel_D(cInc, sInc, "")
+
+' SERVICIOS Y REPOSITORIOS
+Rel_D(sProp, rProp, "")
+Rel_D(sCat, rProp, "")
+Rel_D(sInc, rInc, "")
+Rel_D(rProp, db, "")
+Rel_D(rInc, db, "")
+
+' INTEGRACION
+Rel_R(sInc, bridge, "")
+Rel_R(bridge, grb, "")
+Rel_R(bridge, grd, "")
+Rel_R(bridge, grf, "")
+Rel_R(bridge, gra, "")
+
+' CORRECCIONES DEL PROYECTO
+' GRC administra areas BBQ y salones:
+' validar su responsabilidad con GRD.
+' GRD controla disponibilidad y reservas.
+' GRB administra usuarios y permisos.
+' Residente y habitante son un mismo rol.
+' GRF envia notificaciones solicitadas.
+' Directiva: validar permisos de asambleas.
+' GRA: confirmar integracion con GRC.
+' Tecnologias propuestas, no confirmadas.
+
+@enduml
