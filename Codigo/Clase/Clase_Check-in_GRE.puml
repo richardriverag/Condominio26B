@@ -1,5 +1,4 @@
-@startuml
-' Pegar el archivo completo en PlantUML. Las guías invisibles fijan la distribución.
+@startuml   GRE Módulo Check-in
 title Condominio26B · Check-in y Control de Acceso · Grupo E
 skinparam shadowing false
 skinparam linetype polyline
