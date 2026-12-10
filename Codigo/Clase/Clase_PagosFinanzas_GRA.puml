@@ -1,0 +1,488 @@
+@startuml
+' Pegar el archivo completo en PlantUML. Las guías invisibles fijan la distribución.
+title Condominio26B · Pagos y Finanzas · Grupo A
+skinparam shadowing false
+skinparam linetype polyline
+skinparam packageStyle rectangle
+skinparam classAttributeIconSize 0
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 14
+skinparam classBorderColor #475569
+skinparam classBackgroundColor #F8FAFC
+skinparam classArrowColor #475569
+hide empty members
+skinparam nodesep 30
+skinparam ranksep 24
+
+' Fuentes: Codigo/Diagrama_PagosFinanzas_GRA.puml y
+' Docs/HU/HistoriasUsuario_GRA.md (HU-01 a HU-06).
+' https://www.figma.com/design/LJAPJ0hVExu5hi51CinC9g?node-id=0-1
+package "1 · Cuenta y plan" as Cuenta #EFF6FF {
+  class Unidad {
+    - id : Id
+    - condominioId : Id
+  }
+
+  class Obligacion {
+    - id : Id
+    - periodo : Periodo
+    - vencimiento : Fecha
+    - importeOriginal : Dinero
+    - saldo : Dinero
+    + proximoVencimiento() : Fecha [0..1]
+    ~ descontar(importe : Dinero)
+  }
+
+  class PlanCuotas {
+    - id : Id
+    - registradoEn : Fecha
+    - estado : EstadoPlan
+    + primeraPendiente() : CuotaPlan [0..1]
+    ~ actualizarEstado()
+  }
+
+  class CuotaPlan {
+    - ordinal : Integer
+    - importe : Dinero
+    - venceEl : Fecha
+    - pagadaEn : Instante [0..1]
+    + estado(hoyQuito : Fecha) : EstadoCuota
+    ~ marcarPagada(fecha : Instante)
+  }
+
+  enum EstadoPlan {
+    ACTIVO
+    COMPLETADO
+  }
+
+  enum EstadoCuota {
+    PENDIENTE
+    VENCIDA
+    PAGADA
+  }
+
+  Unidad "1" -- "0..*" Obligacion : tiene >
+  Obligacion "1" *-- "0..1" PlanCuotas : plan
+  PlanCuotas "1" *-- "2" CuotaPlan : calendario {ordenado}
+  PlanCuotas ..> EstadoPlan
+  CuotaPlan ..> EstadoCuota
+
+' HU-05 · Alta por el residente de la unidad.
+' Exige saldo ≥ USD 0,02 y ausencia de
+' plan activo o intento bloqueante.
+' Vencimientos a 10 y 40 días calendario.
+' Centavo sobrante a la segunda cuota.
+' Calendario fijo en hora de Quito. Vencida desde
+' el día calendario siguiente al vencimiento.
+' El alta conserva saldo e historial.
+' Primera pendiente (vigente o vencida):
+' se paga íntegra y sin recargos.
+' Dos cuotas pagadas → COMPLETADO.
+' Ejemplo: USD 65,00 - USD 32,50 = USD 32,50.
+' Queda la segunda por pagar y un nuevo movimiento.
+
+}
+
+package "2 · Solicitud y medios de pago" as Tramite #F0FDFA {
+  class SolicitudPago {
+    - id : Id
+    - creadaEn : Instante
+    - importeEsperado : Dinero
+    - estado : EstadoSolicitud
+    - motivoVisible : String [0..1]
+    + estaActiva() : Boolean
+    ~ transicionar(estado : EstadoSolicitud, motivo : String)
+  }
+
+  abstract class DetallePago {
+    {abstract} + metodo() : MetodoPago
+  }
+
+  class DatosTarjeta {
+    - modalidad : MetodoPago {crédito o débito}
+    - operacionBancariaId : Id [0..1]
+    - resultado : ResultadoTarjeta [0..1]
+    - importeConfirmado : Dinero [0..1]
+  }
+
+  class DatosTransferencia {
+    - referenciaUnica : String
+    - beneficiario : String
+    - cuentaDestino : String
+  }
+
+  class ReferenciaEfectivo {
+    - codigoUnico : String
+    - emitidaEn : Instante
+    - venceEn : Instante
+    - recibidaEn : Instante [0..1]
+    + plazoVigente(ahora : Instante) : Boolean
+  }
+
+  enum MetodoPago {
+    TARJETA_CREDITO
+    TARJETA_DEBITO
+    TRANSFERENCIA
+    EFECTIVO
+  }
+
+  enum EstadoSolicitud {
+    EN_VERIFICACION
+    EN_REVISION_ADMINISTRATIVA
+    PENDIENTE_DE_RESOLUCION
+    PENDIENTE_PAGO_ADMINISTRACION
+    APLICADA
+    RECHAZADA
+    CANCELADA
+    VENCIDA
+    REASIGNADA
+    DEVUELTA
+  }
+
+  enum ResultadoTarjeta {
+    PENDIENTE
+    APROBADA
+    RECHAZADA
+  }
+
+  SolicitudPago "1" *-- "1" DetallePago
+  DetallePago <|-- DatosTarjeta
+  DetallePago <|-- DatosTransferencia
+  DetallePago <|-- ReferenciaEfectivo
+  DetallePago ..> MetodoPago
+  SolicitudPago ..> EstadoSolicitud
+  DatosTarjeta ..> ResultadoTarjeta
+
+' Máximo un intento activo por obligación,
+' incluso con plan o cambio de medio.
+' Activos: EN_VERIFICACION,
+' EN_REVISION_ADMINISTRATIVA,
+' PENDIENTE_DE_RESOLUCION y
+' PENDIENTE_PAGO_ADMINISTRACION.
+' Se normaliza el vencimiento de efectivo
+' antes de comprobar el bloqueo. Con plan
+' activo se exige la primera cuota pendiente
+' íntegra al iniciar y al aplicar.
+
+' Vence 7 días después, a la misma hora de Quito.
+' El residente cancela mientras siga vigente y
+' antes de entregar el dinero. Al vencer o cancelar
+' se inhabilita la referencia y se libera el intento.
+' Una referencia inexistente no crea un pago.
+
+}
+
+Obligacion "1" -[norank]- "0..*" SolicitudPago : obligación solicitada
+SolicitudPago "0..*" -[norank]-> "0..1" CuotaPlan : selecciona
+
+package "3 · Conciliación, historial y auditoría" as Conciliacion #FFF7EB {
+  class AbonoTransferencia {
+    - movimientoBancarioId : Id {id}
+    - condominioId : Id
+    - acreditadoEn : Instante
+    - importe : Dinero
+    - referenciaInformada : String [0..1]
+    - estado : EstadoAbono
+    - motivo : String [0..1]
+    ~ reservarParaDevolucion()
+    ~ consumirParaAplicacion()
+    ~ resolverReserva(resultado : EstadoDevolucion)
+  }
+
+  class EvidenciaTransferencia {
+    - id : Id
+    - movimientoDeclaradoId : Id
+    - unidadDeclaradaId : Id
+    - archivoRef : String
+    - presentadaEn : Instante
+    - solicitudAdjunta : SolicitudPago [0..1]
+  }
+
+  class Devolucion {
+    - id : Id
+    - reservaEn : Instante
+    - estado : EstadoDevolucion
+    - estadoAbonoPrevio : EstadoAbono
+    - resueltaEn : Instante [0..1]
+    - motivo : String
+    - motivoFallo : String [0..1]
+  }
+
+  class MovimientoAplicado <<inmutable>> {
+    - id : Id
+    - claveUnica : String {unique}
+    - aplicadoEn : Instante
+    - importe : Dinero
+    - metodo : MetodoPago
+  }
+
+  class ComprobanteDigital <<inmutable>> {
+    - id : Id
+    - generadoEn : Instante
+    - recibidoEn : Instante
+    + consultarDatos() : ResumenComprobante
+  }
+
+  class EntradaAuditoria <<inmutable>> {
+    - id : Id
+    - fechaHora : Instante
+    - condominioId : Id
+    - actor : IdActor
+    - identificador : Id
+    - accion : String
+    - estadoAnterior : String
+    - estadoNuevo : String
+    - motivo : String [0..1]
+    - origen : Obligacion [0..1]
+    - destino : Obligacion [0..1]
+  }
+
+  enum EstadoAbono {
+    SIN_CONCILIAR
+    EN_REVISION
+    PENDIENTE_DE_RESOLUCION
+    RESERVADO_PARA_DEVOLUCION
+    APLICADO
+    DEVUELTO
+  }
+
+  enum EstadoDevolucion {
+    EN_TRAMITE
+    CONFIRMADA
+    FALLIDA
+  }
+
+}
+  AbonoTransferencia "1" *-- "0..*" Devolucion : intentos
+  AbonoTransferencia "0..1" -- "0..*" EvidenciaTransferencia : soporte cotejado
+  AbonoTransferencia "0..1" -- "0..1" MovimientoAplicado : aplicación del abono
+  MovimientoAplicado "1" *-- "0..1" ComprobanteDigital : solo efectivo
+  AbonoTransferencia ..> EstadoAbono
+  Devolucion ..> EstadoDevolucion
+
+' Aplicar, reasignar y reservar compiten por
+' el mismo movimiento bancario. La reasignación
+' es una aplicación en destino. Máximo una reserva
+' activa. Reservado o devuelto impide aplicación.
+' Si falla la devolución, el abono vuelve al estado
+' previo. El bloqueo de origen sigue vigente.
+
+' Exactamente uno por cobro en efectivo aplicado.
+' Incluye ID, referencia, unidad, obligación o cuota,
+' fecha de recepción, importe, moneda y método.
+
+MovimientoAplicado "0..1" -[norank]- "1" SolicitudPago : destino
+AbonoTransferencia "0..*" -[norank]-> "0..1" SolicitudPago : origen {transferencia}
+
+EntradaAuditoria .[norank].> Obligacion : identifica
+
+' Soporte opcional para conciliar.
+' Puede llegar antes del cotejo y no
+' acredita ni aplica el abono por sí solo.
+
+' Solo lectura para el administrador autorizado.
+' Aprobación, rechazo, conciliación, reasignación,
+' reserva y resultado de devolución registran
+' actor o simulador, cambio y motivo pertinente.
+
+' Una acreditación vinculada a una solicitud vigente
+' avanza a revisión. Referencia ausente, desconocida
+' o cerrada deja el abono sin conciliar. Sin vínculo
+' vigente no hay bloqueo. El cierre sin abono rechaza
+' y desbloquea. La devolución confirmada cierra la
+' solicitud vigente vinculada y libera su bloqueo.
+
+package "4 · Servicios de aplicación" as Servicios #F5F3FF {
+  class ConsultaPagos <<servicio>> {
+    + estadoDeCuenta(actor, unidad) : ResumenCuenta
+    + historial(actor, unidad) : List<MovimientoAplicado>
+    + seguimiento(actor, obligacion) : List<SolicitudPago>
+    + comprobante(actor, solicitud) : ComprobanteDigital
+  }
+
+  class RegistrarPago <<servicio>> {
+    + iniciarTarjeta(actor, obligacion, modalidad)
+    + iniciarTransferencia(actor, obligacion)
+    + generarReferenciaEfectivo(actor, obligacion)
+    + cancelarReferencia(actor, referencia)
+    + adjuntarEvidencia(actor, solicitud, evidencia)
+    + previsualizarPlan(actor, obligacion)
+    + registrarPlan(actor, obligacion)
+  }
+
+  class AutorizarTarjeta <<servicio>> {
+    + autorizar(solicitud, medioPrueba)
+    + recibirResultado(evento : EventoTarjeta)
+    + confirmarDevolucionIntegra(evento : EventoDevolucion)
+  }
+
+  class AcreditarTransferencia <<servicio>> {
+    + recibirAcreditacion(evento : EventoAbono)
+    + cerrarSinAbono(solicitud, motivo)
+  }
+
+  class VerificacionAdministrativa <<servicio>> {
+    + buscarReferencia(actor, codigo)
+    + consultarBandeja(actor, condominio)
+    + confirmarEfectivo(actor, referencia, importeRecibido)
+    + aprobarTransferencia(actor, abono, solicitud)
+    + rechazarAsociacion(actor, abono, motivo)
+    + rechazarEfectivo(actor, referencia, motivo)
+    + conciliar(actor, abono, destino, evidencia, motivo)
+    + reasignar(actor, abono, destino, evidencia, motivo)
+  }
+
+  class GestionarDevolucion <<servicio>> {
+    + tramitar(actor, abono, motivo)
+    + confirmarResultado(evento : EventoDevolucion)
+  }
+
+  class AplicarPago <<servicio transaccional>> {
+    ~ aplicar(destino : SolicitudPago, clave, importe, contexto)
+  }
+
+  class PoliticaAcceso <<servicio>> {
+    + exigirResidenteDeUnidad(actor, unidad)
+    + exigirAdminDeCondominio(actor, condominio)
+  }
+
+  class AuditoriaPagos <<servicio>> {
+    ~ registrar(entrada : EntradaAuditoria)
+    + consultar(actor, condominio) : List<EntradaAuditoria>
+  }
+
+' Revalida importe, moneda, elegibilidad y unicidad.
+' Claves únicas: TARJETA + operación (crédito o débito),
+' ABONO + movimiento o EFECTIVO + referencia.
+' Una transacción reclama el origen, inserta el
+' movimiento y actualiza saldo, cuota, plan y solicitud.
+' Incluye recepción, comprobante y auditoría según el caso.
+' Una reasignación cierra origen y cambia saldo e
+' historial solo en destino. Un duplicado conserva
+' el movimiento ya aplicado.
+
+' Solo Administrador del condominio asignado.
+' Coteja referencia, importe y moneda, o cuenta efectivo.
+' Si rechaza la asociación de un abono acreditado:
+' motivo obligatorio, PENDIENTE_DE_RESOLUCION y bloqueo.
+' Conciliar/reasignar exige evidencia del movimiento y
+' de la misma unidad, destino vigente, importe y moneda
+' válidos y ausencia de un intento incompatible.
+' Aprobación y aplicación son atómicas.
+
+' Se revalida elegibilidad al confirmar el plan.
+' Adquirir el intento activo y verificar el saldo
+' forman una operación atómica por obligación.
+' Cancelar, vencer o recibir efectivo compiten
+' sobre la misma referencia.
+
+' Residente de la unidad.
+' Historial = movimientos aplicados.
+' Seguimiento = solicitudes y motivos.
+
+}
+
+package "5 · Contratos de la entidad bancaria" as Integracion #F1F5F9 {
+  interface CobroTarjeta {
+    + solicitarAutorizacion(solicitud, importe, medioPrueba)
+  }
+
+  interface ResultadoAutorizacion {
+    + recibirResultado(evento : EventoTarjeta)
+  }
+
+  interface EventosTransferencia {
+    + recibirAcreditacion(evento : EventoAbono)
+    + cerrarSinAbono(solicitud, motivo)
+  }
+
+  interface OrdenDevolucion {
+    + solicitarDevolucionIntegra(abono, importe, idReserva)
+  }
+
+  interface ResultadoDevolucion {
+    + confirmarResultado(evento : EventoDevolucion)
+  }
+
+  class SimuladorBancario <<adaptador>> {
+    + validarFormularioDePrueba()
+    + emitirEventoDePrueba()
+  }
+
+  SimuladorBancario .[norank].|> CobroTarjeta
+  SimuladorBancario .[norank].|> OrdenDevolucion
+  SimuladorBancario .[norank].> ResultadoAutorizacion : publica
+  SimuladorBancario .[norank].> EventosTransferencia : publica
+  SimuladorBancario .[norank].> ResultadoDevolucion : publica
+
+' Número, titular, vencimiento y CVV son datos
+' temporales del formulario de prueba. El dominio
+' conserva el ID de operación y el resultado.
+' MedioPrueba es una referencia opaca a ese medio.
+
+' EventoTarjeta: solicitud, ID operación, resultado e importe.
+' EventoAbono: ID movimiento, fecha, importe y referencia opcional.
+' EventoDevolucion: ID operación o abono, ID de la devolución,
+' resultado, importe y motivo si falla. Dinero incluye moneda.
+
+}
+
+AutorizarTarjeta .[norank].> CobroTarjeta
+AutorizarTarjeta .[norank].|> ResultadoAutorizacion
+AutorizarTarjeta ..> AplicarPago : cobro definitivo válido
+AcreditarTransferencia .[norank].|> EventosTransferencia
+VerificacionAdministrativa ..> AplicarPago
+GestionarDevolucion .[norank].> OrdenDevolucion
+GestionarDevolucion .[norank].|> ResultadoDevolucion
+GestionarDevolucion ..> AutorizarTarjeta : devolución de tarjeta
+VerificacionAdministrativa ..> AuditoriaPagos
+GestionarDevolucion ..> AuditoriaPagos
+AuditoriaPagos ..> PoliticaAcceso
+
+' El banco decide la autorización. Pendiente conserva
+' el bloqueo. Un cobro definitivo incompatible pasa
+' a resolución hasta devolución íntegra. Aprobación
+' y rechazo definitivos no retroceden a pendiente.
+
+AplicarPago .[norank].> MovimientoAplicado : registra
+AuditoriaPagos .[norank].> EntradaAuditoria : registra
+
+' Las reglas detalladas se conservan en los comentarios del modelo.
+' Dinero representa centavos exactos y moneda. `~` indica operación interna.
+' Tarjeta conserva el tipo crédito/débito, el ID de operación y el resultado bancario.
+' El método es un descriptor común. Cada medio se procesa conforme a su propio flujo.
+' El historial se obtiene de MovimientoAplicado. En una reasignación
+' la solicitud original conserva el resultado y el movimiento queda en destino.
+' RegistrarPago y ConsultaPagos validan acceso a la unidad.
+' VerificacionAdministrativa, GestionarDevolucion y AuditoriaPagos
+' validan el permiso de Administrador del condominio en las acciones administrativas.
+' El simulador comunica eventos. Solo AplicarPago registra el efecto contable.
+' Guías invisibles para ordenar el diagrama. No son relaciones del modelo.
+Unidad -[hidden]right- Obligacion
+PlanCuotas -[hidden]right- EstadoPlan
+CuotaPlan -[hidden]right- EstadoCuota
+SolicitudPago -[hidden]right- EstadoSolicitud
+DetallePago -[hidden]right- MetodoPago
+DatosTarjeta -[hidden]right- DatosTransferencia
+DatosTransferencia -[hidden]right- ReferenciaEfectivo
+MovimientoAplicado -[hidden]right- AbonoTransferencia
+ComprobanteDigital -[hidden]down- EntradaAuditoria
+Devolucion -[hidden]right- EstadoAbono
+SimuladorBancario -[hidden]right- CobroTarjeta
+CobroTarjeta -[hidden]down- ResultadoAutorizacion
+ResultadoAutorizacion -[hidden]down- EventosTransferencia
+EventosTransferencia -[hidden]down- OrdenDevolucion
+OrdenDevolucion -[hidden]down- ResultadoDevolucion
+ConsultaPagos -[hidden]right- RegistrarPago
+RegistrarPago -[hidden]right- VerificacionAdministrativa
+RegistrarPago -[hidden]down- AutorizarTarjeta
+AutorizarTarjeta -[hidden]right- AcreditarTransferencia
+AutorizarTarjeta -[hidden]down- GestionarDevolucion
+EstadoCuota -[hidden]down- ConsultaPagos
+ResultadoTarjeta -[hidden]down- RegistrarPago
+EntradaAuditoria -[hidden]down- SimuladorBancario
+AutorizarTarjeta -[hidden]left- CobroTarjeta
+Unidad -[hidden]right- SolicitudPago
+MovimientoAplicado -[hidden]left- SolicitudPago
+@enduml
+
