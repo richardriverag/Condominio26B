@@ -1,0 +1,210 @@
+@startuml
+title Condominio26B · GRD · Diagrama de clases
+top to bottom direction
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam linetype polyline
+skinparam nodesep 24
+skinparam ranksep 47
+skinparam classBorderColor #405365
+skinparam ArrowColor #526475
+hide empty members
+
+package "GRB · Usuarios y acceso" #F1F6FC {
+class Administrador #E5F3EA {
+  + puedeGestionar(condominio: Condominio): Boolean
+}
+
+abstract class Usuario #E5F3EA {
+  # id: String
+  # nombre: String
+}
+
+class Residente #E5F3EA
+Administrador -right-|> Usuario
+Usuario <|-right- Residente
+}
+class Condominio #E5F3EA {
+  - id: String
+  - nombre: String
+}
+
+class AreaComun #E5F3EA {
+  - id: String
+  - nombre: String
+  - descripcion: String
+  + actualizarDatos(nombre: String, descripcion: String): void
+}
+
+class HorarioReservable #E5F3EA {
+  - id: String
+  - fecha: Date
+  - horaInicio: Time
+  - horaFin: Time
+  - estado: EstadoHorario
+  + habilitar(): void
+  + bloquear(): void
+  + estaHabilitado(): Boolean
+}
+
+class Reserva #E5F3EA {
+  - id: String
+  - fechaSolicitud: DateTime
+  - estado: EstadoReserva
+  + aprobar(): void
+  + rechazar(): void
+  + cancelar(): void
+  + estaPendiente(): Boolean
+  + esCancelablePorEstado(): Boolean
+}
+
+class Notificacion #E5F3EA {
+  - id: String
+  - tipo: TipoNotificacion
+  - espacioInformado: String
+  - fechaReservada: Date
+  - horaInicioInformada: Time
+  - horaFinInformada: Time
+  - estadoInformado: EstadoReserva
+  - fechaEnvio: DateTime
+}
+
+enum EstadoHorario #F0EAF8 {
+  HABILITADO
+  BLOQUEADO
+}
+
+enum EstadoReserva #F0EAF8 {
+  PENDIENTE
+  APROBADA
+  RECHAZADA
+  CANCELADA
+}
+
+enum TipoNotificacion #F0EAF8 {
+  SOLICITUD_RECIBIDA
+  RESERVA_APROBADA
+  RESERVA_RECHAZADA
+  RESERVA_CANCELADA
+}
+
+class FranjaDisponibilidad <<DTO>> #E5F3EA {
+  + horario: HorarioReservable
+  + estado: EstadoFranja
+}
+
+enum EstadoFranja #F0EAF8 {
+  DISPONIBLE
+  OCUPADO
+  BLOQUEADO
+}
+
+together {
+class ServicioAreasComunes <<servicio>> #E4EFF9 {
+  + registrarArea(admin: Administrador, datos): AreaComun
+  + editarArea(admin: Administrador, id: String, datos): void
+  + listarAreas(condominio: Condominio): List<AreaComun>
+}
+
+class ServicioDisponibilidad <<servicio>> #E4EFF9 {
+  + consultar(area: AreaComun, fecha: Date): List<FranjaDisponibilidad>
+  + habilitarHorario(admin: Administrador, horario: HorarioReservable): void
+  + bloquearHorario(admin: Administrador, horario: HorarioReservable): void
+}
+
+class ServicioSolicitudReserva <<servicio>> #E4EFF9 {
+  + solicitar(residente: Residente, horario: HorarioReservable): Reserva
+}
+
+class ServicioCancelacion <<servicio>> #E4EFF9 {
+  + cancelar(usuario: Usuario, reserva: Reserva): void
+  - puedeCancelar(usuario: Usuario, reserva: Reserva): Boolean
+  + listarMisReservas(residente: Residente): List<Reserva>
+}
+
+class ServicioRevisionSolicitudes <<servicio>> #E4EFF9 {
+  + listarPendientes(admin: Administrador): List<Reserva>
+  + aprobar(admin: Administrador, reserva: Reserva): void
+  + rechazar(admin: Administrador, reserva: Reserva): void
+}
+
+class ServicioNotificaciones <<servicio>> #E4EFF9 {
+  + notificarRecepcion(reserva: Reserva): void
+  + notificarCambioEstado(reserva: Reserva): void
+}
+}
+together {
+interface IRepositorioAreas #FFF4D5 {
+  + guardar(area: AreaComun): void
+  + buscarPorId(id: String): AreaComun
+  + listarPorCondominio(condominio: Condominio): List<AreaComun>
+}
+
+interface IRepositorioHorarios #FFF4D5 {
+  + guardar(horario: HorarioReservable): void
+  + buscarPorId(id: String): HorarioReservable
+  + buscarPorAreaYFecha(area: AreaComun, fecha: Date): List<HorarioReservable>
+}
+
+interface IRepositorioReservas #FFF4D5 {
+  + guardar(reserva: Reserva): void
+  + buscarPorId(id: String): Reserva
+  + buscarPorResidente(residente: Residente): List<Reserva>
+  + buscarPendientes(condominio: Condominio): List<Reserva>
+  + existeAprobadaQueSeSolapa(area: AreaComun, fecha: Date, inicio: Time, fin: Time): Boolean
+}
+
+interface INotificadorReservas #FFF4D5 {
+  + notificarRecepcion(reserva: Reserva): void
+  + notificarCambioEstado(reserva: Reserva): void
+}
+
+interface IRepositorioNotificaciones #FFF4D5 {
+  + guardar(notificacion: Notificacion): void
+}
+}
+
+Condominio "1" *-down- "0..*" AreaComun : contiene
+AreaComun "1" *-down- "0..*" HorarioReservable : configura
+HorarioReservable "1" -right- "0..*" Reserva : solicitudes
+Reserva "1" -right- "0..*" Notificacion : avisos
+HorarioReservable ..> EstadoHorario
+Reserva ..> EstadoReserva
+Notificacion ..> EstadoReserva
+Notificacion ..> TipoNotificacion
+Administrador "0..*" -down- "1" Condominio : gestiona
+Residente "1" -down- "0..*" Reserva : titular
+ServicioDisponibilidad .up.> FranjaDisponibilidad : devuelve
+FranjaDisponibilidad ..> EstadoFranja
+ServicioSolicitudReserva .left.> ServicioDisponibilidad : consulta disponibilidad
+ServicioAreasComunes ..> IRepositorioAreas
+ServicioDisponibilidad ..> IRepositorioHorarios
+ServicioDisponibilidad ..> IRepositorioReservas
+ServicioSolicitudReserva ..> IRepositorioReservas
+ServicioSolicitudReserva ..> INotificadorReservas
+ServicioCancelacion ..> IRepositorioReservas
+ServicioCancelacion ..> INotificadorReservas
+ServicioRevisionSolicitudes ..> IRepositorioReservas
+ServicioRevisionSolicitudes ..> INotificadorReservas
+ServicioNotificaciones ..|> INotificadorReservas
+ServicioNotificaciones ..> IRepositorioNotificaciones
+
+Reserva -[hidden]down- ServicioCancelacion
+ServicioAreasComunes -[hidden]right- ServicioDisponibilidad
+ServicioDisponibilidad -[hidden]right- ServicioSolicitudReserva
+ServicioSolicitudReserva -[hidden]right- ServicioCancelacion
+ServicioCancelacion -[hidden]right- ServicioRevisionSolicitudes
+ServicioRevisionSolicitudes -[hidden]right- ServicioNotificaciones
+IRepositorioAreas -[hidden]right- IRepositorioHorarios
+IRepositorioHorarios -[hidden]right- IRepositorioReservas
+IRepositorioReservas -[hidden]right- INotificadorReservas
+INotificadorReservas -[hidden]right- IRepositorioNotificaciones
+
+legend bottom
+  |= Colores |= Reglas de reserva |
+  | Verde · Clases del dominio y DTO | El titular o el administrador del condominio puede cancelar si el estado lo permite. |
+  | Morado · Enumeraciones | Aprobar exige una solicitud pendiente, horario habilitado y ausencia de traslapes. |
+  | Azul · Servicios | La revisión considera la misma área y fecha. Los horarios consecutivos pueden tocarse. |
+  | Amarillo · Interfaces | La notificación conserva lo comunicado al residente en ese momento. |
+endlegend
+@enduml
