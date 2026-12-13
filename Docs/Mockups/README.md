@@ -3,7 +3,7 @@
 
 Directorio destinado a almacenar los mockups del proyecto.
 
-GRA: [Mockups de Pagos y Finanzas - móvil (Grupo GRA)](https://www.figma.com/design/LJAPJ0hVExu5hi51CinC9g/Condominio26B-%C2%B7-Pagos-y-Finanzas-%C2%B7-Mejora-UX-m%C3%B3vil?node-id=0-1&t=VfFOPcUYujTFVWLY-1)
+GRA: [Mockups de Pagos y Finanzas - móvil (Grupo GRA)](https://www.figma.com/design/Kf5nrODEdczftUxc4CFk9b/Sin-t%C3%ADtulo?node-id=5-2&t=L3ttlS2rEEmfEFYz-1)
 
 GRB: [Mockups de Gestión de Usuarios - móvil (Grupo GRB)](https://www.figma.com/design/x8xZz8ePQXSKYjL0Fx83Rw/Untitled?node-id=1-845&t=l0JKI8Zn00KqiS3y-1)[
 ](https://www.figma.com/design/x8xZz8ePQXSKYjL0Fx83Rw/Untitled?node-id=1-845&t=l0JKI8Zn00KqiS3y-1)[GRD: https://www.figma.com/design/Q8PCtzfMO0HBIrqEhJUBS0/Sin-t%C3%ADtulo?node-id=0-1&amp;t=FDv4LNTBtI7kMcYP-1](https://www.figma.com/design/x8xZz8ePQXSKYjL0Fx83Rw/Untitled?node-id=1-845&t=l0JKI8Zn00KqiS3y-1)

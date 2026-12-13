@@ -1,0 +1,252 @@
+@startuml
+!pragma layout smetana
+title Condominio26B · Pagos y Finanzas · Grupo A
+hide empty members
+hide circle
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 14
+skinparam classBackgroundColor white
+skinparam classBorderColor #6D8398
+skinparam arrowColor #455C72
+skinparam packageBorderColor #A2B6C8
+skinparam nodesep 42
+skinparam ranksep 24
+
+' Vista parcial de GRB, GRC y GRF. Las clases externas pertenecen a sus módulos.
+' GRB autentica. Se exige sesión vigente, usuario activo, permiso y ámbito de unidad o condominio.
+' Una obligación admite un solo intento activo. El plan divide el saldo a 10 y 40 días.
+' La primera cuota pendiente se paga íntegra. La referencia de efectivo vence en siete días.
+' Una evidencia no acredita un abono. La transferencia requiere acreditación y aprobación.
+' DatosTarjeta distingue crédito y débito mediante modalidad.
+' La tarjeta requiere confirmación definitiva. No se almacenan PAN ni CVV.
+' Un movimiento aplica una sola vez. El historial contiene solo movimientos aplicados.
+' Propuesta de integración: GRF comunica cambios confirmados al residente de la solicitud.
+' Un recordatorio se vincula a una obligación. Un aviso de pago se vincula a una solicitud.
+' GRF define un administrador como remitente. Validar con GRF el emisor de avisos automáticos.
+' Un fallo de notificación no anula el pago. Un abono bancario solo puede aplicarse una vez.
+' Verificación de efectivo o transferencia por el administrador. La tarjeta no exige verificación manual.
+' DetallePago exige que cada subtipo devuelva su método sin alterar el estado del pago.
+' La devolución reservada excluye aplicación y reasignación. Auditar origen, destino y motivo.
+' CU-01 / HU-02 a HU-05. La solicitud conserva el medio elegido. El plan fracciona la deuda.
+' CU-02 / HU-01. El residente consulta saldos, intentos y movimientos de sus unidades.
+' CU-03 / HU-06. El administrador solo verifica pagos de su condominio.
+' El SVG de presentación fija las posiciones. El editor calcula su distribución automáticamente.
+
+package "Identidad y acceso · GRB" as P0 #EDF4FC {
+  abstract class Usuario {
+    - id : String
+    - nombre : String
+    - email : String
+    - telefono : String
+    - estado : EstadoUsuario
+    + actualizarDatos(nom : String, tel : String) : void
+    + actualizarPrefs(notif : Boolean, canal : String) : void
+    + cambiarEstado(est : EstadoUsuario) : void
+    + asignarRol(rol : Rol) : void
+    + tienePermiso(codigo : String) : Boolean
+    + estaActivo() : Boolean
+  }
+  class Sesion {
+    - id : String
+    - expiraEn : DateTime
+    - activa : Boolean
+    + esValida(ahora : DateTime) : Boolean
+  }
+  class Rol {
+    - id : String
+    - nombre : String
+    + tienePermiso(codigo : String) : Boolean
+  }
+  class Residente {
+    - unidadesIds : List<String>
+    + perteneceAUnidad(id : String) : Boolean
+  }
+  class Administrador {
+    - condominiosIds : List<String>
+    + puedeGestionar(id : String) : Boolean
+  }
+}
+
+package "Cuenta y cuotas · GRA · GRC" as P1 #EBF7F3 {
+  class UnidadPrivativa <<GRC>> {
+    - tipo : TipoUnidad
+    - habitaciones : int
+    - piso : int
+  }
+  class Obligacion {
+    - id : Id
+    - periodo : Periodo
+    - vencimiento : Fecha
+    - importeOriginal : Dinero
+    - saldo : Dinero
+    + estaPendiente() : Boolean
+    + descontar(importe : Dinero) : void
+  }
+  class PlanCuotas {
+    - id : Id
+    - registradoEn : Fecha
+    - estado : EstadoPlan
+    + primeraPendiente() : CuotaPlan [0..1]
+  }
+  class CuotaPlan {
+    - ordinal : Integer
+    - importe : Dinero
+    - venceEl : Fecha
+    - pagadaEn : Instante [0..1]
+    + marcarPagada(fecha : Instante) : void
+  }
+}
+
+package "Mensajes y notificaciones · GRF" as P2 #F4F0FA {
+  abstract class Comunicacion {
+    - id : Id
+    - remitenteId : Id
+    - contenido : String
+    - enviadaEn : Instante
+    - tipo : TipoComunicacion
+  }
+  class MensajeResidente {
+    - destinatarioId : Id
+  }
+  class Notificacion {
+    - id : Id
+    - comunicacionId : Id
+    - destinatarioId : Id
+    - generadaEn : Instante
+    - estado : EstadoNotificacion
+    + marcarLeida(fecha : Instante) : void
+  }
+}
+
+package "Verificación y conciliación · GRA" as P3 #FFF5E9 {
+  class VerificacionPago {
+    - fechaHora : Instante
+    - decision : Decision
+    - motivo : String [0..1]
+    + aprobar() : void
+    + rechazar(motivo : String) : void
+  }
+  class AbonoTransferencia {
+    - movimientoBancarioId : Id
+    - acreditadoEn : Instante
+    - importe : Dinero
+    - referenciaInformada : String [0..1]
+    - estado : EstadoAbono
+    + reservarParaDevolucion() : void
+    + consumirParaAplicacion() : void
+  }
+  class Devolucion {
+    - id : Id
+    - motivo : String
+    - estado : EstadoDevolucion
+    - reservaEn : Instante
+    - resueltaEn : Instante [0..1]
+    + resolver(resultado : Resultado) : void
+  }
+  class EvidenciaTransferencia {
+    - id : Id
+    - archivoRef : String
+    - movimientoDeclaradoId : Id
+    - unidadDeclaradaId : Id
+    - presentadaEn : Instante
+    - solicitudId : Id [0..1]
+  }
+}
+
+package "Pagos e historial · GRA" as P4 #E9F6F8 {
+  class SolicitudPago {
+    - id : Id
+    - creadaEn : Instante
+    - importeEsperado : Dinero
+    - estado : EstadoSolicitud
+    - motivoVisible : String [0..1]
+    + estaActiva() : Boolean
+    + puedeAplicarse() : Boolean
+    + transicionar(estado, motivo) : void
+  }
+  class MovimientoAplicado {
+    - id : Id
+    - claveUnica : String {unique}
+    - aplicadoEn : Instante
+    - importe : Dinero
+    - metodo : MetodoPago
+    - movimientoBancarioId : Id [0..1]
+  }
+  class EntradaAuditoria {
+    - registroId : Id
+    - fechaHora : Instante
+    - actor : IdActor
+    - accion : String
+    - estadoAnterior : String
+    - estadoNuevo : String
+    - motivo : String [0..1]
+    - origenId, destinoId : Id [0..1]
+  }
+  class ComprobanteDigital {
+    - id : Id
+    - generadoEn : Instante
+    - recibidoEn : Instante
+    + consultarDatos() : ResumenComprobante
+  }
+}
+
+package "Medios de pago · GRA" as P5 #EFF2FA {
+  abstract class DetallePago {
+    {abstract} + metodo() : MetodoPago
+  }
+  class DatosTarjeta {
+    - modalidad : MetodoPago
+    - operacionBancariaId : Id [0..1]
+    - resultado : ResultadoTarjeta [0..1]
+    - importeConfirmado : Dinero [0..1]
+    + metodo() : MetodoPago
+  }
+  class DatosTransferencia {
+    - referenciaUnica : String
+    - beneficiario : String
+    - cuentaDestino : String
+    - numeroOperacion : String [0..1]
+    - fechaTransferencia : Fecha [0..1]
+    + metodo() : MetodoPago
+  }
+  class ReferenciaEfectivo {
+    - codigoUnico : String
+    - emitidaEn : Instante
+    - venceEn : Instante
+    - recibidaEn : Instante [0..1]
+    + plazoVigente(ahora : Instante) : Boolean
+    + metodo() : MetodoPago
+  }
+}
+
+Usuario "1" -right-> "0..*" Sesion : inicia
+Usuario "*" -right-> "1" Rol : tiene
+Residente -up-|> Usuario
+Administrador -up-|> Usuario
+UnidadPrivativa "1" -- "0..*" Obligacion : tiene
+Obligacion "1" *-- "0..1" PlanCuotas
+PlanCuotas "1" *-right- "2" CuotaPlan
+Comunicacion "1" *-right- "1..*" Notificacion
+MensajeResidente -up-|> Comunicacion
+Residente "1" -- "0..*" SolicitudPago : registra
+Administrador "1" -- "0..*" VerificacionPago : decide
+Obligacion "1" -- "0..*" SolicitudPago
+SolicitudPago "0..*" -up-> "0..1" CuotaPlan : cuota seleccionada
+SolicitudPago "0..1" -up- "0..*" MensajeResidente : avisos de estado
+VerificacionPago "0..*" -right- "1" SolicitudPago : revisa
+AbonoTransferencia "1" *-left- "0..*" Devolucion
+AbonoTransferencia "0..1" -- "0..*" EvidenciaTransferencia : soporte
+AbonoTransferencia "0..1" -up- "0..*" VerificacionPago : cotejo
+SolicitudPago "1" -- "0..1" MovimientoAplicado
+SolicitudPago "0..1" -- "0..*" EntradaAuditoria : registra
+MovimientoAplicado "1" *-- "0..1" ComprobanteDigital : solo efectivo
+SolicitudPago "1" *-- "1" DetallePago
+DatosTarjeta -left-|> DetallePago
+DatosTransferencia -up-|> DetallePago
+ReferenciaEfectivo -up-|> DetallePago
+AbonoTransferencia "0..*" --> "0..1" DatosTransferencia : referencia de origen
+Obligacion "0..1" -right- "0..*" MensajeResidente : recordatorios
+@enduml

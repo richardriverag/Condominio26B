@@ -2,7 +2,7 @@
 
 Ayúdanos a revisar el prototipo móvil de Condominio26B. Queremos que el residente pueda ver cuánto debe, pagar y consultar qué pasó con su pago. También queremos probar cómo el administrador revisa y resuelve esos pagos.
 
-Parte del [prototipo en Figma](https://www.figma.com/design/LJAPJ0hVExu5hi51CinC9g), las [historias de usuario del Grupo A](https://github.com/richardriverag/Condominio26B/blob/main/Docs/HU/HistoriasUsuario_GRA.md) y el [diagrama de casos de uso](https://github.com/richardriverag/Condominio26B/blob/main/Docs/Diagramas/CU/Diagrama_PagosFinanzas_GRA.png). Si algo no coincide, déjalo anotado para revisarlo con el grupo.
+Parte del [prototipo en Figma](https://www.figma.com/design/Kf5nrODEdczftUxc4CFk9b/Sin-t%C3%ADtulo?node-id=5-2&t=L3ttlS2rEEmfEFYz-1), las [historias de usuario del Grupo A](https://github.com/richardriverag/Condominio26B/blob/main/Docs/HU/HistoriasUsuario_GRA.md) y el [diagrama de casos de uso](https://github.com/richardriverag/Condominio26B/blob/main/Docs/Diagramas/CU/Diagrama_PagosFinanzas_GRA.png). Si algo no coincide, déjalo anotado para revisarlo con el grupo.
 
 # Cómo queremos que se vea
 Trabaja sobre una copia de Pagos y Finanzas · Mejora UX. Mantén el formato móvil de 390 × 844, el diseño de baja fidelidad en escala de grises y los textos en español. Usa datos ficticios en USD, también en el simulador bancario y en los comprobantes.
