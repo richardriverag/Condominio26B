@@ -1,0 +1,111 @@
+@startuml
+!pragma layout smetana
+!include <C4/C4_Container>
+
+SHOW_PERSON_OUTLINE()
+
+skinparam packageTitleAlignment left
+
+title Condominio26B · Diagrama de contenedores (C4 · Nivel 2)
+
+' ==========================================
+' PERSONAS
+' ==========================================
+
+Person(prop, "Propietario")
+
+Person(res, "Residente")
+
+Person(dir, "Miembro de la\ndirectiva")
+
+Person(adm, "Administrador")
+
+Person(gua, "Guardia")
+
+Person(man, "Personal de\nmantenimiento")
+
+Person(tra, "Trabajador")
+
+' ==========================================
+' LÍMITE DEL SISTEMA
+' ==========================================
+
+System_Boundary(c26, "C26B") {
+
+    ' APLICACIÓN MÓVIL
+
+    Container(app, "Aplicación móvil", "Android · Kotlin", "Presenta las funciones de los seis módulos según el rol del usuario.")
+
+    ' LÓGICA DE NEGOCIO
+
+    Container(api, "Lógica de negocio", "Cloud Functions for Firebase", "Comprueba permisos y aplica las reglas del condominio.")
+
+    ' BASE DE DATOS
+
+    ContainerDb(db, "Base de datos", "Cloud Firestore", "Guarda perfiles, inmuebles, pagos, reservas, visitas y mensajes.")
+
+    ' ALMACENAMIENTO DE ARCHIVOS
+
+    ContainerDb(files, "Archivos", "Cloud Storage for Firebase", "Almacena evidencias de pago y archivos adjuntos.")
+
+}
+
+' ==========================================
+' SISTEMAS EXTERNOS
+' ==========================================
+
+System_Ext(auth, "Firebase Authentication", "Verifica la identidad de los usuarios.")
+
+System_Ext(push, "Firebase Cloud Messaging", "Entrega notificaciones a los dispositivos.")
+
+System_Ext(bank, "Entidad bancaria", "Simula cobros y acreditaciones para las pruebas del curso.")
+
+' ==========================================
+' PERSONAS Y APLICACIÓN MÓVIL
+' ==========================================
+
+Rel_D(prop, app, "Consulta\ninmuebles")
+
+Rel_D(res, app, "Paga cuotas y\nreserva espacios")
+
+Rel_D(dir, app, "Convoca\nasambleas")
+
+Rel_D(adm, app, "Verifica pagos\ny gestiona roles")
+
+Rel_D(gua, app, "Registra\nvisitas")
+
+Rel_D(man, app, "Registra\nreparaciones")
+
+Rel_D(tra, app, "Consulta\navisos")
+
+' ==========================================
+' AUTENTICACIÓN
+' ==========================================
+
+Rel_L(app, auth, "Inicia sesión", "SDK")
+
+' ==========================================
+' COMUNICACIÓN ENTRE CONTENEDORES
+' ==========================================
+
+Rel_D(app, api, "Solicita operaciones", "HTTPS")
+
+Rel_D(api, db, "Gestiona datos", "Admin SDK")
+
+Rel_D(api, files, "Gestiona archivos", "Admin SDK")
+
+' ==========================================
+' INTEGRACIÓN BANCARIA
+' ==========================================
+
+Rel_D(api, bank, "Solicita cobros", "HTTPS")
+
+' ==========================================
+' NOTIFICACIONES
+' ==========================================
+
+Rel_R(api, push, "Envía avisos", "Admin SDK")
+
+Rel_U(push, app, "Entrega avisos", "FCM")
+
+@enduml
