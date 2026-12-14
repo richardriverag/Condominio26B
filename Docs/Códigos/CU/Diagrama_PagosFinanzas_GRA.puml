@@ -1,50 +1,120 @@
 @startuml
-
+!pragma layout smetana
 left to right direction
+
+title GRA · Pagos y Finanzas
+
+' ==========================================
+' CONFIGURACIÓN VISUAL
+' ==========================================
+
 skinparam shadowing false
-skinparam packageStyle rectangle
+skinparam ArrowColor #374B5D
+skinparam rectangleBorderColor #52697B
 
-title GRA - Módulo de Pagos y Finanzas
-
-actor "Residente" as Residente
-actor "Entidad Bancaria" as Banco
-actor "Administrador" as Administrador
-
-rectangle {
-    usecase "CU-01\nRegistrar Pago" as Registrar
-
-    usecase "Pago en Efectivo" as Efectivo
-    usecase "Pago con Tarjeta\nde Crédito" as Credito
-    usecase "Pago con Tarjeta\nde Débito" as Debito
-    usecase "Transferencia\nBancaria" as Transferencia
-    usecase "Pago en Cuotas" as Cuotas
-
-    usecase "CU-02\nConsultar Estado de Cuenta\ne Historial de Pagos" as Estado
-    usecase "CU-03\nVerificar Pago" as Verificar
-    usecase "Actualizar Estado\nde Cuenta" as Actualizar
-    usecase "Procesar Pago\nElectrónico" as Procesar
-
+skinparam usecase {
+  BackgroundColor #E1F5EF
+  BorderColor #428578
+  FontColor #163E38
 }
 
-Residente -- Registrar
-Residente -- Estado
-Verificar -- Administrador
-Banco -- Procesar
+' ==========================================
+' ACTORES
+' ==========================================
 
-Efectivo -|> Registrar
-Credito -|> Registrar
-Debito -|> Registrar
-Transferencia -|> Registrar
-Cuotas -|> Registrar
+actor Residente as R
+actor Administrador as A
+actor "Gestión de inmuebles\n(GRC)" as GRC <<system>>
+actor "Entidad bancaria" as Banco
+actor "Comunicación\n(GRF)" as GRF <<system>>
+
+' ==========================================
+' MÓDULO DE PAGOS Y FINANZAS
+' ==========================================
+
+rectangle {
+
+  ' CASOS DE USO PRINCIPALES
+
+  usecase "GRA-CU01\nRegistrar pago" as Pago
+
+  usecase "GRA-CU02\nConsultar estado de cuenta" as Cuenta
+
+  usecase "GRA-CU03\nVerificar pago" as Verificar
+
+  ' ESPECIALIZACIONES DE REGISTRAR PAGO
+
+  usecase "Pagar en cuotas" as Cuotas
+
+  usecase "Pagar en efectivo" as Efectivo
+
+  usecase "Pagar con tarjeta\nde crédito" as Credito
+
+  usecase "Pagar con tarjeta\nde débito" as Debito
+
+  usecase "Pagar por transferencia" as Transferencia
+
+  ' CASOS DE USO COMPLEMENTARIOS
+
+  usecase "Procesar pago\nelectrónico" as Procesar #E3F0FC
+
+  usecase "Registrar resultado" as Resultado #E3F0FC
+
+  usecase "Actualizar saldo" as Actualizar #E3F0FC
+
+  usecase "Notificar resultado" as Avisar #E3F0FC
+}
+
+' ==========================================
+' ASOCIACIONES
+' ==========================================
+
+R -- Cuenta
+R -- Pago
+
+GRC -- Pago : reserva con cobro
+
+A -- Verificar
+A -- Efectivo
+
+Banco -down- Procesar
+
+Avisar -- GRF
+
+' ==========================================
+' GENERALIZACIONES
+' ==========================================
+
+Pago <|-- Cuotas
+
+Pago <|-- Efectivo
+
+Pago <|-- Credito
+
+Pago <|-- Debito
+
+Pago <|-- Transferencia
+
+' ==========================================
+' RELACIONES INCLUDE
+' ==========================================
 
 Credito ..> Procesar : <<include>>
+
 Debito ..> Procesar : <<include>>
+
 Transferencia ..> Procesar : <<include>>
 
-Actualizar ..> Verificar : <<extend>>\n[pago aprobado]
+Verificar ..> Resultado : <<include>>
 
-' Orden visual de los casos de uso
-Registrar -[hidden]right-> Verificar
-Verificar -[hidden]right-> Actualizar
+Procesar ..> Resultado : <<include>>
+
+' ==========================================
+' RELACIONES EXTEND
+' ==========================================
+
+Resultado <.. Avisar : <<extend>>\n[cambio de estado]
+
+Resultado <.. Actualizar : <<extend>>\n[pago aprobado]
 
 @enduml
