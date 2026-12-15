@@ -1,47 +1,101 @@
 @startuml
 left to right direction
-skinparam packageStyle rectangle
+skinparam backgroundColor #FFFFFF
 skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam DefaultFontName SansSerif
+skinparam DefaultFontSize 12
+skinparam nodesep 25
+skinparam ranksep 50
+skinparam ArrowColor #222222
+skinparam ArrowThickness 1.0
+skinparam ArrowFontSize 11
 
-skinparam usecase {
-  BackgroundColor #E1F5EE
-  BorderColor #0F6E56
+skinparam actor {
+  BackgroundColor #FFFFFF
+  BorderColor #444444
+  FontColor #111111
 }
 
-' ---------- Actores ----------
+skinparam usecase {
+  BackgroundColor #F2F2F2
+  BorderColor #555555
+  FontColor #111111
+}
+
+skinparam rectangle {
+  BackgroundColor #FFFFFF
+  BorderColor #222222
+  FontStyle bold
+}
+
+' ---------- Actores (ordenados a la izquierda) ----------
 actor "Usuario" as Usu
-actor "Administrador" as Admin
-actor "Guardia" as Gua
 actor "Residente" as Res
+actor "Administrador\ndel Sistema" as Admin
+actor "Guardia" as Gua
+actor "Directiva" as Dir
 
-' ---------- Herencia de Actores ----------
-Usu <|-- Admin
-Usu <|-- Gua
+' Herencia alineada para dejar a los actores operativos junto al contenedor
+Usu <|--- Admin
+Usu <|--- Gua
 Usu <|-- Res
+Res <|-- Dir
 
-' ---------- Límite del sistema ----------
-rectangle "GRB: Gestión de Usuarios y Administradores" {
-  usecase "iniciarSesión" as CU01
-  usecase "reestablecerContraseña" as CU02
+Admin -[hidden]down-> Gua
+Gua -[hidden]down-> Dir
+
+' ---------- Contenedor principal: Módulo GRB ----------
+rectangle "Módulo de Gestión de Usuarios y Administradores (GRB)" {
+  ' Columna 1: Casos de uso principales
   usecase "registrarUsuario" as CU03
   usecase "actualizarUsuario" as CU04
   usecase "consultarUsuario" as CU05
+  usecase "iniciarSesión" as CU01
+  usecase "reestablecerContraseña" as CU02
+
+  ' Columna 2: Extensiones de actualización
   usecase "actualizarRolDeUsuario" as CU06
   usecase "actualizarPermisos" as CU07
-  usecase "actualizarDatosPersonales" as CU08
+  usecase "actualizarDatosPersonales\nyPreferencias" as CU08
+
+  ' Orden vertical interno
+  CU03 -[hidden]down-> CU04
+  CU04 -[hidden]down-> CU05
+  CU05 -[hidden]down-> CU01
+  CU01 -[hidden]down-> CU02
+
+  CU06 -[hidden]down-> CU07
+  CU07 -[hidden]down-> CU08
 }
 
-' ---------- Asociaciones ----------
-Usu --> CU01
-Usu --> CU02
+' ---------- Contenedor derecho: Dependencias Externas ----------
+rectangle "Dependencias Externas" {
+  usecase "Validar condominio y\nunidad asociada (GRC)" as GRC_VAL
+  usecase "Notificar a los\ndestinatarios (GRF)" as GRF_NOT
+
+  GRC_VAL -[hidden]down-> GRF_NOT
+}
+
+' ---------- Asociaciones de actores ----------
 Admin --> CU03
 Admin --> CU04
 Admin --> CU05
-Gua --> CU05
 
-' ---------- <<extend>> ----------
+Gua --> CU05
+Dir --> CU05
+
+Usu ----> CU01
+Usu ----> CU02
+
+' ---------- Relaciones internas <<extend>> ----------
 CU04 <.. CU06 : <<extend>>
 CU04 <.. CU07 : <<extend>>
 CU04 <.. CU08 : <<extend>>
+
+' ---------- Conexiones hacia Dependencias Externas <<include>> ----------
+CU03 ..> GRC_VAL : <<include>>
+CU03 ..> GRF_NOT : <<include>>
+CU02 ..> GRF_NOT : <<include>>
 
 @enduml
