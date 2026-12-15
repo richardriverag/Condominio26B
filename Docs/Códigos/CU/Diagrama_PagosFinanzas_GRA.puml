@@ -2,15 +2,17 @@
 !pragma layout smetana
 left to right direction
 
-title GRA · Pagos y Finanzas
-
 ' ==========================================
 ' CONFIGURACIÓN VISUAL
 ' ==========================================
 
+skinparam defaultFontName Arial
 skinparam shadowing false
 skinparam ArrowColor #374B5D
 skinparam rectangleBorderColor #52697B
+skinparam nodesep 55
+skinparam groupInheritance 2
+skinparam ranksep 30
 
 skinparam usecase {
   BackgroundColor #E1F5EF
@@ -19,102 +21,101 @@ skinparam usecase {
 }
 
 ' ==========================================
-' ACTORES
+' ACTORES PRINCIPALES
 ' ==========================================
 
 actor Residente as R
 actor Administrador as A
+
+' ==========================================
+' SISTEMAS EXTERNOS
+' ==========================================
+
 actor "Gestión de inmuebles\n(GRC)" as GRC <<system>>
-actor "Entidad bancaria" as Banco
+actor "Entidad bancaria" as Banco <<system>>
 actor "Comunicación\n(GRF)" as GRF <<system>>
 
 ' ==========================================
-' MÓDULO DE PAGOS Y FINANZAS
+' LÍMITE DEL MÓDULO
 ' ==========================================
 
-rectangle {
+rectangle "GRA · Pagos y Finanzas" {
 
   ' CASOS DE USO PRINCIPALES
-
+  usecase "GRA-CU02\nConsultar estado\nde cuenta" as Cuenta
+  usecase "GRA-CU05\nRegistrar plan\nde cuotas" as Plan
   usecase "GRA-CU01\nRegistrar pago" as Pago
+  usecase "GRA-CU03\nVerificar pago\n(efectivo o transferencia)" as Verificar
+  usecase "GRA-CU04\nEnviar recordatorio\nde pago" as Recordatorio <<automático>>
 
-  usecase "GRA-CU02\nConsultar estado de cuenta" as Cuenta
-
-  usecase "GRA-CU03\nVerificar pago" as Verificar
-
-  ' ESPECIALIZACIONES DE REGISTRAR PAGO
-
-  usecase "Pagar en cuotas" as Cuotas
+  ' MEDIOS DE PAGO
 
   usecase "Pagar en efectivo" as Efectivo
-
-  usecase "Pagar con tarjeta\nde crédito" as Credito
-
+  usecase "Pagar por\ntransferencia" as Transferencia
   usecase "Pagar con tarjeta\nde débito" as Debito
-
-  usecase "Pagar por transferencia" as Transferencia
+  usecase "Pagar con tarjeta\nde crédito" as Credito
 
   ' CASOS DE USO COMPLEMENTARIOS
 
   usecase "Procesar pago\nelectrónico" as Procesar #E3F0FC
-
   usecase "Registrar resultado" as Resultado #E3F0FC
-
   usecase "Actualizar saldo" as Actualizar #E3F0FC
-
   usecase "Notificar resultado" as Avisar #E3F0FC
 }
 
 ' ==========================================
-' ASOCIACIONES
+' ASOCIACIONES DEL RESIDENTE
 ' ==========================================
 
 R -- Cuenta
+R -- Plan
 R -- Pago
+R -- Recordatorio : recibe
 
-GRC -- Pago : reserva con cobro
+' ==========================================
+' INTEGRACIÓN CON INMUEBLES
+' ==========================================
 
-A -- Verificar
+GRC -- Pago : reserva con tarifa
+
+' ==========================================
+' ASOCIACIONES DEL ADMINISTRADOR
+' ==========================================
+
 A -- Efectivo
+A -- Verificar
+
+' ==========================================
+' INTEGRACIONES EXTERNAS
+' ==========================================
 
 Banco -down- Procesar
-
 Avisar -- GRF
+Recordatorio -- GRF
 
 ' ==========================================
 ' GENERALIZACIONES
 ' ==========================================
 
-Pago <|-- Cuotas
-
 Pago <|-- Efectivo
-
-Pago <|-- Credito
-
-Pago <|-- Debito
-
 Pago <|-- Transferencia
+Pago <|-- Debito
+Pago <|-- Credito
 
 ' ==========================================
 ' RELACIONES INCLUDE
 ' ==========================================
 
-Credito ..> Procesar : <<include>>
-
-Debito ..> Procesar : <<include>>
-
 Transferencia ..> Procesar : <<include>>
-
-Verificar ..> Resultado : <<include>>
-
+Debito ..> Procesar : <<include>>
+Credito ..> Procesar : <<include>>
 Procesar ..> Resultado : <<include>>
+Verificar ..> Resultado : <<include>>
 
 ' ==========================================
 ' RELACIONES EXTEND
 ' ==========================================
 
-Resultado <.. Avisar : <<extend>>\n[cambio de estado]
-
 Resultado <.. Actualizar : <<extend>>\n[pago aprobado]
-
+Resultado <.. Avisar : <<extend>>\n[cambio de estado]
 @enduml
