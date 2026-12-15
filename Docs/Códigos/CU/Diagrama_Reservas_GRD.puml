@@ -1,31 +1,168 @@
-@startuml
-title diagramaGRD
+@startuml diagramaGRD
 left to right direction
+
+title Condominio26B - GRD: Reservas de espacios comunes
+
 skinparam packageStyle rectangle
 skinparam shadowing false
+skinparam actorStyle stickman
+skinparam linetype polyline
+skinparam nodesep 30
+skinparam ranksep 90
+skinparam defaultTextAlignment center
+skinparam ArrowFontSize 11
+skinparam NoteFontSize 11
+
 skinparam usecase {
-  BackgroundColor #E1F5EE
-  BorderColor #0F6E56
+  BackgroundColor #E2F3ED
+  BorderColor #76A99A
+  ArrowColor #555555
 }
-' ---------- Actores ----------
-actor "Residente" as Res
-actor "Administrador" as Admin
-' ---------- Límite del sistema ----------
+
+skinparam rectangle {
+  BackgroundColor #FAFAFA
+  BorderColor #888888
+}
+
+skinparam note {
+  BackgroundColor #FFF1E8
+  BorderColor #D99A79
+}
+
+
+actor Residente as RES
+actor Administrador as ADM
+
+
+actor "Módulo de Usuarios\ny Acceso (GRB)" as GRB <<system>>
+actor "Módulo de Gestión\nde Inmuebles (GRC)" as GRC <<system>>
+actor "Módulo de Comunicación\n(GRF)" as GRF <<system>>
+
+
+
 rectangle "GRD: Reservas de espacios comunes" {
-  usecase "GRD-CU01\nVisualizar disponibilidad" as CU01
-  usecase "GRD-CU02\nSolicitar reserva\nde área común" as CU02
+
+  usecase "GRD-CU01\nConsultar disponibilidad\nreservable" as CU01
+  usecase "GRD-CU02\nSolicitar reserva" as CU02
   usecase "GRD-CU03\nCancelar reserva" as CU03
-  usecase "GRD-CU04\nGestionar disponibilidad" as CU04
-  usecase "GRD-CU05\nAprobar o rechazar\nsolicitud de reserva" as CU05
+
+  usecase "GRD-CU05\nRevisar solicitud" as CU05
+  usecase "GRD-CU04\nGestionar horarios" as CU04
+  usecase "GRD-CU07\nHabilitar espacios" as CU07
+  usecase "GRD-CU08\nGestionar reservas afectadas\npor restricción" as CU08
+
+  usecase "GRD-CU06\nRecibir notificaciones" as CU06
+
+  usecase "Validar identidad\ny permisos" as UCAcceso
+  usecase "Consultar estado físico\ny restricciones" as UCEspacio
+  usecase "Validar conflictos\nde reservas" as UCConflicto
 }
-' ---------- Asociaciones ----------
-Res --> CU01
-Res --> CU02
-Res --> CU03
-Admin --> CU03
-Admin --> CU04
-Admin --> CU05
-' ---------- <<include>> ----------
-CU02 .> CU01 : <<include>>
-CU04 .> CU01 : <<include>>
+
+
+note as N1
+  Configura espacios existentes
+  que cumplen las condiciones físicas.
+  GRD no administra el inventario físico.
+end note
+
+note as N2
+  GRC proporciona el estado físico
+  y las restricciones por intervalo.
+  GRD calcula la disponibilidad reservable.
+end note
+
+note as N3
+  No se permiten reservas aprobadas
+  incompatibles para el mismo espacio
+  y horario, incluso simultáneamente.
+end note
+
+note as N4
+  Una reparación u otra restricción de GRC
+  puede afectar reservas existentes.
+  GRD identifica las reservas por espacio
+  e intervalo y el administrador decide.
+end note
+
+note as N5
+  La cancelación solo procede en los estados
+  y fechas permitidos, y libera el horario.
+  (Estados y plazos: pendiente de acordar)
+end note
+
+note as N6
+  Pendiente de acordar: si una solicitud
+  pendiente bloquea temporalmente la franja.
+end note
+
+note as N7
+  Sin cobro ni depósito por reserva
+  (pendiente de acuerdo con GRA).
+end note
+
+note as N8
+  Los avisos se envían mediante IComunicacion
+  y reutilizan el caso de uso de avisos de GRF.
+end note
+
+
+RES --> CU01
+RES --> CU02
+RES --> CU03
+RES --> CU06
+
+ADM --> CU01
+ADM --> CU03
+ADM --> CU05
+ADM --> CU04
+ADM --> CU07
+ADM --> CU08
+
+
+UCAcceso -- GRB
+UCEspacio -- GRC
+CU06 -- GRF
+CU08 -- GRC
+
+
+CU02 .down.> UCAcceso : <<include>>
+CU03 .down.> UCAcceso : <<include>>
+CU05 .down.> UCAcceso : <<include>>
+CU04 .down.> UCAcceso : <<include>>
+CU07 .down.> UCAcceso : <<include>>
+CU08 .down.> UCAcceso : <<include>>
+
+
+CU01 .down.> UCEspacio : <<include>>
+CU02 .down.> UCEspacio : <<include>>
+CU05 .down.> UCEspacio : <<include>>
+CU04 .down.> UCEspacio : <<include>>
+CU07 .down.> UCEspacio : <<include>>
+CU08 .down.> UCEspacio : <<include>>
+
+
+CU02 .down.> UCConflicto : <<include>>
+CU05 .down.> UCConflicto : <<include>>
+
+
+CU06 .up.> CU02 : <<extend>>\n[solicitud registrada]
+CU06 .up.> CU03 : <<extend>>\n[cancelación realizada]
+CU06 .up.> CU05 : <<extend>>\n[decisión registrada]
+CU06 .up.> CU08 : <<extend>>\n[reserva afectada]
+
+
+CU01 -[hidden]right- UCAcceso
+CU04 -[hidden]right- UCEspacio
+CU07 -[hidden]right- UCConflicto
+
+
+N1 .. CU07
+N2 .. UCEspacio
+N3 .. UCConflicto
+N4 .. CU08
+N5 .. CU03
+N6 .. CU02
+N7 .. CU02
+N8 .. CU06
+
 @enduml
