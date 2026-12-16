@@ -36,15 +36,15 @@ rectangle "GRC: Gestión de inmuebles" {
   usecase "CU02\nGestionar catálogo\ndel condominio" as CU02
   usecase "CU03\nGestionar registro\nde propiedad" as CU03
   usecase "CU04\nConsultar inmuebles\ny catálogo" as CU04
-  usecase "CU05\nReservar o agendar\ninmueble" as CU05
+  usecase "CU05\nAgendar inmueble\nprivativo" as CU05
   usecase "CU06\nCancelar o reprogramar\nagenda" as CU06
-  usecase "CU07\nRegistrar evento\nfortuito o reparación" as CU07
+  usecase "CU07\nRegistrar reparación\no evento fortuito" as CU07
   usecase "CU08\nGenerar reporte\nde cambios" as CU08
-  usecase "CU09\nConsultar disponibilidad" as CU09
-  usecase "CU10\nGestionar notificaciones\ny recordatorios" as CU10
+  usecase "CU09\nConsultar restricciones\nfísicas" as CU09
+  usecase "CU10\nSolicitar avisos\ny recordatorios" as CU10
   usecase "CU11\nActualizar estado\ndel inmueble" as CU11
   usecase "CU12\nMantener historial\nde cambios" as CU12
-  usecase "CU13\nRegistrar pago\nde reserva" as CU13
+  usecase "CU13\nRegistrar resultado\ndel cobro de agenda" as CU13
 }
 
 ' ASOCIACIONES
@@ -53,6 +53,7 @@ Admin -- CU02
 Admin -- CU03
 Admin -- CU07
 Admin -- CU08
+  Admin -- CU11
 
 Prop -- CU03
 Prop -- CU04
@@ -71,12 +72,13 @@ GRF -- CU10
 GRD -- CU04
 GRD -- CU09
 
-' INCLUDE
+' INCLUDE Y EXTEND CONDICIONAL
 CU05 .> CU09 : <<include>>
 CU05 .> CU10 : <<include>>
+CU06 .> CU09 : <<include>>
 CU06 .> CU10 : <<include>>
-CU07 .> CU10 : <<include>>
-CU07 .> CU11 : <<include>>
+CU07 .> CU10 : <<extend>>
+CU07 .> CU11 : <<extend>>
 CU11 .> CU12 : <<include>>
 
 ' EXTEND
@@ -116,10 +118,11 @@ note right of CU03
 end note
 
 note right of CU05
-  <b>(5)</b> Sin reservas solapadas
-  del mismo inmueble.
-  Aclarar "reservar" y "agendar".
+  <b>(5)</b> Solo agenda inmuebles
+  privativos. No permite reservas
+  solapadas del mismo inmueble.
   Las reservas de espacios comunes
+  y su disponibilidad reservable
   se gestionan en GRD.
 end note
 
@@ -131,11 +134,11 @@ note right of CU06
 end note
 
 note right of CU07
-  <b>(7)</b> Registrar la instalación afectada.
-  Si el evento o reparación impide su uso,
-  indicar el periodo de restricción.
-  Definir el tratamiento de las
-  reservas afectadas.
+  <b>(7)</b> Registrar la instalación afectada
+  y el tipo: REPARACION o EVENTO_FORTUITO.
+  Si afecta el estado o el uso, extiende CU11
+  e informa el periodo de restricción.
+  Si afecta a personas o reservas, solicita CU10.
 end note
 
 note right of CU08
@@ -147,31 +150,32 @@ note right of CU08
 end note
 
 note bottom of CU09
-  <b>(9)</b> GRD consulta las restricciones
-  de uso de los espacios comunes.
-  Combina esta información con sus
-  reservas para determinar disponibilidad.
+  <b>(9)</b> GRC expone restricciones físicas
+  y sus intervalos. GRD las combina con
+  sus reservas para calcular disponibilidad
+  reservable y evitar traslapes.
 end note
 
 note bottom of CU10
-  <b>(10)</b> Avisos relacionados con reservas,
-  cambios de agenda, eventos y reparaciones.
-  Coordinar el envío con GRF y definir
-  la programación de recordatorios.
+  <b>(10)</b> GRC solicita avisos relacionados
+  con agendas, eventos y reparaciones.
+  GRF valida destinatarios y realiza la entrega;
+  GRC no administra el envío.
 end note
 
 note bottom of CU11
   <b>(11)</b> Validar estados:
   disponible, reservado, ocupado,
   en reparación y fuera de servicio.
-  Distinguir estado de conservación
-  y disponibilidad por fechas.
+  Permite cambios administrativos
+  sin exigir un incidente. Distinguir
+  estado físico de disponibilidad por fechas.
 end note
 
 note bottom of CU13
-  <b>(12)</b> Solo si la reserva genera cobro.
-  GRA ejecuta el pago;
-  GRC registra el resultado.
+  <b>(12)</b> Solo si la agenda genera cobro.
+  GRA procesa el pago y GRC registra
+  o consulta el resultado devuelto.
 end note
 
 note left of Res

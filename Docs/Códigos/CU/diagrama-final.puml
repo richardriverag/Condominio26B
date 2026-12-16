@@ -31,19 +31,21 @@ skinparam package {
 title Condominio26B - Diagrama General de Casos de Uso
 
 package "GRC - Inmuebles" as P_GRC {
-  usecase "GRC-CU09\nConsultar disp." as GRC9
-  usecase "GRC-CU10\nAvisos/recordatorios" as GRC10
-  usecase "GRC-CU13\nPago de reserva" as GRC13
+  usecase "GRC-CU09\nConsultar restricciones\nfísicas" as GRC9
+  usecase "GRC-CU10\nSolicitar avisos/\nrecordatorios" as GRC10
+  usecase "GRC-CU13\nRegistrar resultado\ndel cobro" as GRC13
 
-  usecase "GRC-CU07\nRegistrar reparación" as GRC7
-  usecase "GRC-CU03\nAsignar propiedad" as GRC3
+  usecase "GRC-CU07\nRegistrar reparación\no evento fortuito" as GRC7
+  usecase "GRC-CU03\nGestionar registro\nde propiedad" as GRC3
   usecase "GRC-CU04\nConsultar catálogo" as GRC4
-  usecase "GRC-CU05\nReservar inmueble" as GRC5
-  usecase "GRC-CU06\nReprogramar agenda" as GRC6
+  usecase "GRC-CU05\nAgendar inmueble\nprivativo" as GRC5
+  usecase "GRC-CU06\nCancelar o reprogramar\nagenda" as GRC6
 
   usecase "GRC-CU01\nAdministrar inmuebles" as GRC1
   usecase "GRC-CU02\nActualizar catálogo" as GRC2
   usecase "GRC-CU08\nReporte de cambios" as GRC8
+  usecase "GRC-CU11\nActualizar estado\ndel inmueble" as GRC11
+  usecase "GRC-CU12\nMantener historial\nde cambios" as GRC12
 
   GRC9 -[hidden]right-> GRC10
   GRC10 -[hidden]right-> GRC13
@@ -53,6 +55,8 @@ package "GRC - Inmuebles" as P_GRC {
   GRC5 -[hidden]right-> GRC6
   GRC1 -[hidden]right-> GRC2
   GRC2 -[hidden]right-> GRC8
+  GRC8 -[hidden]right-> GRC11
+  GRC11 -[hidden]right-> GRC12
 
   GRC9 -[hidden]down-> GRC3
   GRC4 -[hidden]down-> GRC1
@@ -61,8 +65,10 @@ package "GRC - Inmuebles" as P_GRC {
   GRC6 .up.> GRC9 : <<include>>
   GRC5 .up.> GRC10 : <<include>>
   GRC6 .up.> GRC10 : <<include>>
-  GRC7 .up.> GRC10 : <<include>>
-  GRC5 <.up. GRC13 : <<extend>>
+  GRC7 .up.> GRC10 : <<extend>>
+  GRC7 .up.> GRC11 : <<extend>>
+  GRC11 .up.> GRC12 : <<include>>
+  GRC13 .up.> GRC5 : <<extend>>
 }
 
 package "GRA - Pagos y Finanzas" as P_GRA {
@@ -107,8 +113,8 @@ package "GRE - Check-in" as P_GRE {
 
 actor "Mantenimiento" as M_Act
 actor "Propietario" as P_Act
-actor "Habitante" as H_Act
 actor "Residente" as R_Act
+actor "Miembro de la directiva" as D_Act
 actor "Banco" as B_Act
 actor "Admin" as A_Act
 actor "Operativo" as O_Act
@@ -117,38 +123,39 @@ actor "Trabajador" as T_Act
 actor "Usuario" as U_Base
 
 M_Act -[hidden]right-> P_Act
-P_Act -[hidden]right-> H_Act
-H_Act -[hidden]right-> R_Act
-R_Act -[hidden]right-> B_Act
+P_Act -[hidden]right-> R_Act
+R_Act -[hidden]right-> D_Act
+D_Act -[hidden]right-> B_Act
 B_Act -[hidden]right-> A_Act
 A_Act -[hidden]right-> O_Act
 O_Act -[hidden]right-> G_Act
 G_Act -[hidden]right-> T_Act
 T_Act -[hidden]right-> U_Base
 
-P_Act -right-|> H_Act
-R_Act -left-|> H_Act
-
 A_Act -right-|> O_Act
 G_Act -left-|> O_Act
 
 M_Act -down-|> U_Base
-H_Act -down-|> U_Base
+P_Act -down-|> U_Base
+R_Act -down-|> U_Base
+D_Act -down-|> U_Base
 O_Act -down-|> U_Base
 T_Act -down-|> U_Base
 
 M_Act -up-> GRC7
 P_Act -up-> GRC3
-H_Act -up-> GRC4
-H_Act -up-> GRC5
-H_Act -up-> GRC6
+R_Act -up-> GRC4
+R_Act -up-> GRC5
+R_Act -up-> GRC6
+D_Act -up-> GRC4
 A_Act -up-> GRC1
 A_Act -up-> GRC2
 A_Act -up-> GRC3
 A_Act -up-> GRC7
 A_Act -up-> GRC8
+A_Act -up-> GRC11
 
-GRC13 -right-|> GRA1
+GRC13 ..> GRA1 : <<consulta resultado>>
 
 B_Act -up-> GRA4
 R_Act -up-> GRA1
@@ -222,6 +229,8 @@ package "GRF - Comunicación" as P_GRF {
   GRF4 .down.> GRF8 : <<include>>
   GRF5 <.down. GRF9 : <<extend>>
 }
+
+GRC10 ..> GRF0 : <<solicita aviso>>
 
 package "GRB - Usuarios, Acceso y Roles" as P_GRB {
   usecase "GRB-CU02\nGestionar usuarios" as GRB2
