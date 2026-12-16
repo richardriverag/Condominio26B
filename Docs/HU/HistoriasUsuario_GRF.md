@@ -1,6 +1,6 @@
 # Historias de Usuario — Módulo de Comunicación (GRF)
 
-## HU-01: Enviar mensajes a residentes
+## HU-F01: Enviar mensajes a residentes
 
 **Como** administrador
 **Quiero** enviar mensajes dirigidos específicamente a los residentes
@@ -34,7 +34,7 @@ Registro de usuarios con rol «Residente» activos y servicio de notificación (
 
 ---
 
-## HU-02: Enviar comunicados a trabajadores
+## HU-F02: Enviar comunicados a trabajadores
 
 **Como** administrador
 **Quiero** enviar comunicados dirigidos a los trabajadores del condominio
@@ -68,7 +68,7 @@ Registro de usuarios con rol «Trabajador» activos y servicio de notificación 
 
 ---
 
-## HU-03: Enviar mensajes globales
+## HU-F03: Enviar mensajes globales
 
 **Como** administrador
 **Quiero** enviar mensajes globales a todos los miembros del condominio
@@ -102,7 +102,7 @@ Listado de usuarios activos (residentes y trabajadores) y servicio de notificaci
 
 ---
 
-## HU-04: Enviar mensajes directos
+## HU-F04: Enviar mensajes directos
 
 **Como** usuario
 **Quiero** enviar mensajes directos a otro usuario específico del sistema
@@ -136,7 +136,7 @@ Autenticación de usuarios activos y servicio de notificación (`GRF-CU08`).
 
 ---
 
-## HU-05: Crear reporte y adjuntar evidencia
+## HU-F05: Crear reporte y adjuntar evidencia
 
 **Como** usuario
 **Quiero** crear un reporte de incidencia o novedad con la opción de adjuntar evidencia
@@ -171,7 +171,7 @@ Autenticación de usuarios activos y almacenamiento de evidencias.
 
 ---
 
-## HU-06: Modificar anuncios generales
+## HU-F06: Modificar anuncios generales
 
 **Como** administrador
 **Quiero** modificar el título o contenido de los anuncios generales publicados previamente
@@ -205,7 +205,7 @@ Control de acceso por rol («Administrador») y anuncios generales registrados.
 
 ---
 
-## HU-07: Eliminar anuncios generales
+## HU-F07: Eliminar anuncios generales
 
 **Como** administrador
 **Quiero** eliminar anuncios generales que ya no sean vigentes o hayan sido publicados por error
