@@ -1,13 +1,16 @@
 @startuml "Condominio26B Módulo GRE Diagrama de Código: ControlGarita"
 title Condominio26B · Módulo GRE · Diagrama de Código: ControlGarita (C4 · Nivel 4)
+hide circle
+hide members
 
 top to bottom direction
 skinparam shadowing false
 skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
 skinparam linetype polyline
-skinparam nodesep 35
-skinparam ranksep 50
+skinparam nodesep 50
+skinparam ranksep 60
+skinparam dpi 150
 
 skinparam class {
   BackgroundColor #E8F5E9
@@ -26,139 +29,34 @@ skinparam enum {
 
 ' ==================== 1. INTERFACES (PUERTOS Y CONTRATOS) ====================
 package "Contratos externos e interfaces de GRE" {
-  interface IControlAcceso <<GRB>> {
-    + usuarioActual() : Usuario
-    + estaActivo(userId : Id) : Boolean
-    + tienePermiso(userId : Id, cod : String, condId : Id) : Boolean
-    + esAdminDeCondominio(userId : Id, condId : Id) : Boolean
-    + esResidenteDeUnidad(userId : Id, unidadId : Id) : Boolean
-    + esResidenteDeCondominio(userId : Id, condId : Id) : Boolean
-  }
-
-  interface IContactoVisita <<GRB>> {
-    + contactoEmergencia(id : Id) : ContactoEmergencia?
-  }
-
-  interface IInmuebles <<GRC>> {
-    + condominioActivo(id : Id) : Boolean
-    + unidadActiva(unidadId : Id, condId : Id) : Boolean
-    + espacio(id : Id) : EspacioComun
-  }
-
-  interface IComunicacion <<GRF>> {
-    + enviar(solicitud : SolicitudComunicacion) : ResultadoEnvio
-  }
-
-  interface IRelojServidor <<GRE>> {
-    + ahora() : Instante
-  }
+  interface IControlAcceso <<GRB>>
+  interface IContactoVisita <<GRB>>
+  interface IInmuebles <<GRC>>
+  interface IComunicacion <<GRF>>
+  interface IRelojServidor <<GRE>>
 }
 
 ' ==================== 2. CONTROLADORES ====================
 package "Componentes de Control (GRE)" {
-  class ControlGarita <<control>> {
-    + registrarEntrada(datos : DatosIngreso) : RegistroIngreso
-    + confirmarProgramada(visitaId : Id) : RegistroIngreso
-    + registrarSalida(ingresoId : Id) : Unit
-    + programar(visita : VisitaProgramada) : Unit
-    + cancelarProgramada(visitaId : Id) : Unit
-    + contacto(residenteId : Id) : ContactoEmergencia?
-  }
-
-  class PoliticaAccesoGRE <<control>> {
-    + validarDestino(condId : Id, unidadId : Id, residenteId : Id) : Unit
-    + puedeConsultar(actorId : Id, unidadId : Id) : Boolean
-  }
-
-  class GestionParqueadero <<control>> {
-    + configurarLimite(condId : Id, maximo : Int) : Unit
-    + asignar(ingresoId : Id, plazaId : Id) : Unit
-    + liberar(ingresoId : Id) : Unit
-  }
-
-  class AvisosVisita <<control>> {
-    + notificarLlegada(ingreso : RegistroIngreso) : Unit
-    + recordarVisita(visita : VisitaProgramada) : Unit
-    + difundirAlerta(alerta : AlertaEmergencia) : Unit
-  }
+  class ControlGarita <<control>>
+  class PoliticaAccesoGRE <<control>>
+  class GestionParqueadero <<control>>
+  class AvisosVisita <<control>>
 }
 
 ' ==================== 3. DOMINIO: INGRESOS, VISITAS Y AUDITORÍA ====================
 package "Dominio · Check-in y Control de Visitas" {
-  enum EstadoIngreso {
-    ACTIVO
-    FINALIZADO
-  }
+  enum EstadoIngreso
+  enum EstadoProgramacion
+  enum EstadoParqueadero
 
-  enum EstadoProgramacion {
-    PROGRAMADA
-    CONFIRMADA
-    CANCELADA
-  }
-
-  enum EstadoParqueadero {
-    DISPONIBLE
-    OCUPADA
-  }
-
-  class Visitante {
-    - id : Id
-    - nombre : String
-    - documento : String?
-  }
-
-  class RegistroIngreso {
-    - id : Id
-    - guardiaId : Id
-    - residenteId : Id
-    - unidadDestinoId : Id
-    - motivo : String
-    - fechaHoraEntrada : Instante
-    - fechaHoraSalida : Instante?
-    - estado : EstadoIngreso
-    + estaActivo() : Boolean
-    + registrarSalida(fecha : Instante) : Unit
-  }
-
-  class VisitaProgramada {
-    - id : Id
-    - residenteId : Id
-    - unidadId : Id
-    - motivo : String
-    - previstaEn : Instante
-    - estado : EstadoProgramacion
-    + confirmarIngreso() : Unit
-    + cancelar() : Unit
-  }
-
-  class AsignacionParqueadero {
-    - desde : Instante
-    - hasta : Instante?
-    + finalizar(ahora : Instante) : Unit
-  }
-
-  class ParqueaderoVisita {
-    - id : Id
-    - condominioId : Id
-    - codigo : String
-    - estado : EstadoParqueadero
-    + ocupar() : Unit
-    + liberar() : Unit
-  }
-
-  class LimiteParqueaderos {
-    - condominioId : Id
-    - maximo : Int
-    + admite(ocupados : Int) : Boolean
-  }
-
-  class AuditoriaCheckin {
-    - actorId : Id
-    - referenciaId : Id
-    - fecha : Instante
-    - accion : String
-    + registrarEvento(accion : String) : Unit
-  }
+  class Visitante
+  class RegistroIngreso
+  class VisitaProgramada
+  class AsignacionParqueadero
+  class ParqueaderoVisita
+  class LimiteParqueaderos
+  class AuditoriaCheckin
 }
 
 ' ==================== RELACIONES ====================
