@@ -1,0 +1,105 @@
+@startuml
+title Condominio26B · GRA · Pagos y Finanzas (C4 · Nivel 4)
+hide circle
+hide members
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+skinparam defaultFontColor #172E43
+skinparam classBackgroundColor #E6F6EF
+skinparam classBorderColor #557386
+skinparam ArrowColor #415E73
+skinparam packageBorderColor #7393A6
+skinparam nodesep 64
+skinparam ranksep 69
+skinparam dpi 165
+abstract class Usuario 
+class Residente 
+class Administrador 
+
+class Sesion 
+Usuario <|-- Administrador
+Usuario <|-- Residente
+Usuario "1" -right-> "0..*" Sesion
+class UnidadPrivativa 
+class EstadoCuenta 
+class Obligacion 
+class PlanCuotas 
+class CuotaPlan 
+UnidadPrivativa "1" -- "0..*" Obligacion
+EstadoCuenta --> "0..*" Obligacion : presenta
+Obligacion "1" *-right- "0..1" PlanCuotas
+PlanCuotas "1" *-- "2" CuotaPlan
+class SolicitudPago 
+enum EstadoSolicitud #FFF1CC 
+class HistorialPagos #BDF2DD 
+class MovimientoAplicado #BDF2DD 
+class ComprobanteDigital #FFF0C4 
+SolicitudPago "1" -- "0..1" MovimientoAplicado : genera
+SolicitudPago .right.> EstadoSolicitud
+HistorialPagos -right-> "0..*" MovimientoAplicado : lista
+MovimientoAplicado "1" *-- "0..1" ComprobanteDigital : solo efectivo
+abstract class DetallePago 
+class DatosTarjeta 
+class DatosTransferencia 
+class ReferenciaEfectivo 
+DetallePago <|-- DatosTransferencia
+DetallePago <|-- DatosTarjeta
+DetallePago <|-- ReferenciaEfectivo
+class VerificacionPago 
+
+class AbonoTransferencia 
+class EvidenciaTransferencia 
+class Devolucion 
+VerificacionPago "*" --> "0..1" AbonoTransferencia : coteja
+AbonoTransferencia "0..1" -- "*" EvidenciaTransferencia
+AbonoTransferencia "0..1" -- "*" Devolucion
+Residente ..> EstadoCuenta : consulta
+Residente ..> HistorialPagos : consulta
+Residente "1" -- "*" SolicitudPago : registra
+Administrador "1" -- "*" VerificacionPago : decide
+VerificacionPago "*" -right- "1" SolicitudPago : revisa
+
+Obligacion "1" -- "*" SolicitudPago
+CuotaPlan "0..1" -- "*" SolicitudPago
+SolicitudPago "1" *-- "1" DetallePago
+DatosTransferencia "0..1" -- "*" EvidenciaTransferencia : respalda
+class ConsultaHistorial #E4F0FF 
+class GestorPagos #E4F0FF 
+class ConciliadorPagos #E4F0FF 
+class GestorAvisos #E4F0FF 
+GestorPagos .right.> ConciliadorPagos
+ConciliadorPagos .right.> GestorAvisos
+
+interface IControlAcceso #EFEAFF 
+interface IInmuebles #EFEAFF 
+interface IBanco #EFEAFF 
+
+interface IComunicacion #EFEAFF 
+class SolicitudComunicacion #F3F6FA 
+class ResultadoEnvio #F3F6FA 
+IComunicacion ..> SolicitudComunicacion
+IComunicacion ..> ResultadoEnvio
+ConsultaHistorial ..> HistorialPagos : crea
+ConsultaHistorial .up.> IControlAcceso
+GestorPagos .up.> IControlAcceso
+GestorPagos ..> IInmuebles
+ConciliadorPagos .up.> IBanco
+GestorAvisos .up.> IComunicacion
+
+GestorPagos ..> SolicitudPago
+GestorPagos ..> Obligacion
+ConciliadorPagos ..> VerificacionPago : CU03
+ConciliadorPagos ..> AbonoTransferencia
+ConciliadorPagos ..> Devolucion
+GestorAvisos ..> SolicitudPago
+ConciliadorPagos ..> MovimientoAplicado : aplica
+ConciliadorPagos ..> Obligacion : actualiza saldo
+SolicitudPago "1" -- "0..*" Devolucion : origina
+
+IControlAcceso .left.> Usuario
+
+@enduml
+
+
