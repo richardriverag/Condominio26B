@@ -1,232 +1,302 @@
-@startuml GRC3_Clase
-
-title GRC
+@startuml
+!pragma layout smetana
+' Condominio26B | Revisión sobre main 5f93c99 | Archivo autónomo, UTF-8.
+' Los estereotipos GRA-GRF identifican al módulo que define el tipo.
+' Id = String. Instante = fecha y hora. Dinero = importe decimal y moneda.
 top to bottom direction
+hide empty members
 hide circle
-
 skinparam shadowing false
-skinparam linetype ortho
-skinparam roundcorner 12
-skinparam nodesep 55
-skinparam ranksep 70
-skinparam padding 5
-skinparam defaultFontName Arial
-skinparam defaultFontSize 12
 skinparam classAttributeIconSize 0
-skinparam packageStyle rectangle
-skinparam ArrowColor #315981
+skinparam roundcorner 7
+skinparam linetype polyline
+skinparam nodesep 34
+skinparam ranksep 48
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 13
+skinparam classFontSize 15
+skinparam classFontStyle bold
+skinparam classFontColor #12324A
+skinparam classAttributeFontColor #1F3B4A
+skinparam classAttributeFontSize 13
+skinparam stereotypeFontSize 11
+skinparam stereotypeFontColor #476681
+skinparam ArrowColor #47657B
+skinparam ArrowFontColor #314D5E
+skinparam ArrowFontSize 12
+skinparam ArrowThickness 1.15
+skinparam TitleFontSize 23
+skinparam TitleFontColor #133952
+skinparam legendBackgroundColor #F4F8FB
+skinparam legendBorderColor #C4D4DF
+skinparam legendFontSize 13
+skinparam legendFontColor #294658
+skinparam padding 1
+skinparam svgLinkTarget _blank
+skinparam dpi 150
+title GRC   /   Gestión de inmuebles     ·     Condominio26B
 
-skinparam class {
- BackgroundColor #F8FBFF
- HeaderBackgroundColor #D9E9FC
- BorderColor #315981
- FontColor #203B5A
+' Fila 1
+interface IPagosGRA <<GRA>> #EEEAFE;line:7656AC {
+  + procesarCobro(orden : OrdenCobro) : Id
+  + consultarResultado(operacionId : Id) : ResultadoCobro
 }
 
-skinparam interface {
- BackgroundColor #EFF8F4
- BorderColor #39786D
- FontColor #24584F
+class Usuario <<GRB>> #E6F7F0;line:30846E {
+  - id : Id {readOnly}
+  - cedula : String {unique}
+  - nombre : String
+  - email : String {unique}
+  - telefono : String
+  - estado : EstadoUsuario
+  + estaActivo() : Boolean
+  + actualizarDatos(nombre : String, tel : String)
 }
 
-skinparam package {
- BackgroundColor #FFFFFF
- BorderColor #94ABC5
- FontColor #25466D
+interface IControlAcceso <<GRB>> #EEEAFE;line:7656AC {
+  + usuarioActual() : Usuario
+  + estaActivo(userId : Id) : Boolean
+  + tienePermiso(userId : Id, cod : String, condId : Id) : Boolean
+  + esAdminDeCondominio(userId : Id, condId : Id) : Boolean
+  + esResidenteDeUnidad(userId : Id, unidadId : Id) : Boolean
+  + esResidenteDeCondominio(userId : Id, condId : Id) : Boolean
 }
 
-' ========================================
-' 1. CATALOGO E INMUEBLES
-' ========================================
+interface IComunicacion <<GRF>> #EEEAFE;line:7656AC {
+  + enviar(solicitud : SolicitudComunicacion) : ResultadoEnvio
+}
 
-package "01 - Catalogo e Inmuebles" {
+class SolicitudComunicacion <<GRF>> #F5F7FA;line:758CA4 {
+  + claveEvento : String {readOnly}
+  + condominioId : Id {readOnly}
+  + tipo : Tipo {readOnly}
+  + texto : String {readOnly}
+  + destinatarios : Set<Id> {readOnly}
+  + referencia : String [0..1] {readOnly}
+}
 
- abstract class Inmueble {
-  # idInmueble : int
-  # codigo : String
-  # superficieM2 : double
-  # estadoFisico : EstadoFisico
-  --
+' Fila 2
+class OrdenCobro <<GRA>> #F5F7FA;line:758CA4 {
+  + agendaId : Id {readOnly}
+  + unidadId : Id {readOnly}
+  + responsableId : Id {readOnly}
+  + importe : Dinero {readOnly}
+  + claveUnica : String {readOnly}
+}
+
+class ControlAgenda <<control>> #ECF3FF;line:3B69AF {
+  + agendar(unidadId : Id, lapso : Intervalo) : Id
+  + cancelar(id : Id, motivo : String)
+  + reprogramar(id : Id, nuevo : Intervalo)
+  + solicitarCobro(orden : OrdenCobro) : Id
+  + recibirResultado(r : ResultadoCobro)
+}
+
+class ControlInmuebles <<control>> #ECF3FF;line:3B69AF {
+  + registrar(inmueble : Inmueble)
+  + actualizarEstado(id : Id, estado : EstadoFisico)
+  + registrarPropiedad(id : Id, registro : RegistroPropiedad)
+  + registrarIncidencia(id : Id, caso : CasoFortuito)
+  + reporte(filtro : Filtro) : List<HistorialCambio>
+}
+
+class AvisosInmueble <<control>> #ECF3FF;line:3B69AF {
+  + avisarCambio(inmuebleId : Id)
+  + programarRecordatorio(agendaId : Id, fecha : Instante)
+}
+
+interface IInmuebles <<GRC>> #EEEAFE;line:7656AC {
+  + condominioActivo(id : Id) : Boolean
+  + unidadActiva(unidadId : Id, condId : Id) : Boolean
+  + espacio(id : Id) : EspacioComun
+  + restricciones(id : Id, lapso : Intervalo) : List<RestriccionFisica>
+}
+
+' Fila 3
+class ResultadoCobro <<GRA>> #F5F7FA;line:758CA4 {
+  + operacionId : Id {readOnly}
+  + agendaId : Id {readOnly}
+  + estado : EstadoCobro {readOnly}
+  + importe : Dinero {readOnly}
+  + referencia : String {readOnly}
+  + motivo : String [0..1] {readOnly}
+}
+
+class AgendaInmueble #E6F7F0;line:30846E {
+  - id : Id
+  - responsableId : Id
+  - lapso : Intervalo
+  - estado : EstadoAgenda
+  - tarifa : Dinero [0..1]
+  - operacionId : Id [0..1]
+  + cancelar(motivo : String)
+  + reprogramar(nuevo : Intervalo)
+  + registrarResultado(r : ResultadoCobro)
+}
+
+class UnidadPrivativa <<GRC>> #E6F7F0;line:30846E {
+  - tipo : TipoUnidad
+  - habitaciones : int [0..1]
+  - piso : int
+  + validarDormitorios() : Boolean
+}
+
+abstract class Inmueble <<GRC>> #E6F7F0;line:30846E {
+  - id : Id
+  - condominioId : Id
+  - codigo : String
+  - superficieM2 : Decimal
+  - estadoFisico : EstadoFisico
   + cambiarEstado(nuevo : EstadoFisico)
- }
+}
 
- class Edificio {
-  - idEdificio : int
+class ConsultaFisica <<control>> #ECF3FF;line:3B69AF {
+  + condominioActivo(id : Id) : Boolean
+  + unidadActiva(unidadId : Id, condId : Id) : Boolean
+  + espacio(id : Id) : EspacioComun
+  + restricciones(id : Id, lapso : Intervalo) : List<RestriccionFisica>
+}
+
+' Fila 4
+class RegistroPropiedad #E6F7F0;line:30846E {
+  - propietarioId : Id
+  - porcentaje : Decimal
+  - desde : Fecha
+  - hasta : Fecha [0..1]
+  + registrarTraspaso(fecha : Fecha)
+  + vigente(hoy : Fecha) : Boolean
+}
+
+class Edificio #E6F7F0;line:30846E {
+  - id : Id
   - nombre : String
   - direccion : String
- }
+}
 
- class UnidadPrivativa {
-  - tipo : TipoUnidad
-  - habitaciones : int
-  - piso : int
- }
+class CatalogoCondominio #E6F7F0;line:30846E {
+  - actualizadoEn : Instante
+  + actualizarFicha(id : Id, ficha : Ficha)
+  + consultar(filtro : Filtro) : List<Inmueble>
+}
 
- class EspacioComun {
+class EspacioComun <<GRC>> #E6F7F0;line:30846E {
   - tipo : TipoEspacio
   - aforoMaximo : int
   - normasUso : String
- }
+  + admiteUso() : Boolean
+}
 
- class CatalogoCondominio {
-  - fechaActualizacion : Date
-  --
-  + actualizarCaracteristicas()
-  + consultarCatalogo()
- }
+class RestriccionFisica <<GRC>> #E6F7F0;line:30846E {
+  - id : Id
+  - inmuebleId : Id
+  - lapso : Intervalo
+  - motivo : String
+  + afecta(lapso : Intervalo) : Boolean
+}
 
- enum EstadoFisico {
+' Fila 5
+class Condominio <<GRC>> #E6F7F0;line:30846E {
+  - id : Id
+  - nombre : String
+  - direccion : String
+}
+
+class HistorialCambio #E6F7F0;line:30846E {
+  - id : Id
+  - inmuebleId : Id
+  - actorId : Id
+  - fecha : Instante
+  - accion : String
+  - anterior : String
+  - nuevo : String
+}
+
+enum EstadoFisico #FFF3D8;line:BB8226 {
   OPERATIVO
   EN_REPARACION
   FUERA_DE_SERVICIO
- }
-
- enum TipoUnidad {
-  DEPARTAMENTO
-  SUITE
-  ESTUDIO
-  LOCAL_COMERCIAL
- }
-
- enum TipoEspacio {
-  BBQ
-  SALON_COMUNAL
-  AREA_RECREATIVA
- }
-
- Inmueble <|-- UnidadPrivativa
- Inmueble <|-- EspacioComun
-
- Edificio "1" o-- "0..*" UnidadPrivativa : alberga
- CatalogoCondominio "1" o-- "0..*" Inmueble : cataloga
-
- Inmueble ..> EstadoFisico
- UnidadPrivativa ..> TipoUnidad
- EspacioComun ..> TipoEspacio
 }
 
-' ========================================
-' 2. OPERACIONES DEL GRC
-' ========================================
-
-package "02 - Gestion del Inmueble" {
-
- class RegistroPropiedad {
-  - idRegistro : int
-  - fechaInicio : Date
-  - fechaFin : Date
-  - porcentaje : decimal
-  --
-  + registrarTraspaso()
- }
-
- class AgendaInmueble {
-  - idAgenda : int
-  - inicio : DateTime
-  - fin : DateTime
-  - estado : EstadoAgenda
-  --
-  + verificarSolapamiento() : boolean
-  + cancelar()
-  + reprogramar()
- }
-
- class CasoFortuito {
-  - idCaso : int
+class CasoFortuito #E6F7F0;line:30846E {
+  - id : Id
+  - tipo : TipoIncidencia
   - descripcion : String
-  - inicioRestriccion : DateTime
-  - finRestriccion : DateTime
-  --
-  + registrar()
-  + actualizarEstado()
- }
-
- class HistorialCambio {
-  - fecha : DateTime
-  - tipoCambio : String
-  - detalle : String
-  --
-  + consultarCambios()
- }
-
- enum EstadoAgenda {
-  PENDIENTE
-  CONFIRMADA
-  CANCELADA
- }
-
- AgendaInmueble ..> EstadoAgenda
-
- CasoFortuito "1" --> "0..*" HistorialCambio : documenta
+  - registradoEn : Instante
+  + restringir(lapso : Intervalo)
+  + cerrar(fecha : Instante)
 }
 
-' ========================================
-' 3. INTEGRACIONES EXTERNAS
-' ========================================
-
-package "03 - Integracion con otros Modulos" {
-
- interface "IUsuariosGRB" as GRB {
-  + validarRol()
-  + consultarTitular()
- }
-
- interface "IReservasGRD" as GRD {
-  + consultarRestricciones()
- }
-
- interface "IComunicacionGRF" as GRF {
-  + enviarAviso()
- }
-
- interface "IPagosGRA" as GRA {
-  + procesarCobro()
-  + consultarResultado()
- }
+class Intervalo <<GRC>> #E6F7F0;line:30846E {
+  - inicio : Instante
+  - fin : Instante
+  + seTraslapa(otro : Intervalo) : Boolean
 }
 
-' ========================================
-' 4. RELACIONES DEL DOMINIO
-' ========================================
+' Relaciones del modelo
+IControlAcceso .left.> Usuario
+IComunicacion .right.> SolicitudComunicacion
+ControlAgenda .up.> IPagosGRA
+IPagosGRA ..> OrdenCobro
+ControlAgenda ..> ResultadoCobro
+ControlAgenda ..> AgendaInmueble
+ControlAgenda .up.> IControlAcceso
+ControlInmuebles .up.> IControlAcceso
+ControlInmuebles .right.> AvisosInmueble
+ControlAgenda .right.> AvisosInmueble
+AvisosInmueble .up.> IComunicacion
+ConsultaFisica .up.|> IInmuebles
+ConsultaFisica ..> RestriccionFisica
+ConsultaFisica .left.> Inmueble
+ControlInmuebles ..> Inmueble
+ControlInmuebles ..> UnidadPrivativa
+UnidadPrivativa -right-|> Inmueble
+EspacioComun -up-|> Inmueble
+UnidadPrivativa "1" -left- "0..*" AgendaInmueble
+UnidadPrivativa "1" -- "0..*" RegistroPropiedad
+AgendaInmueble "1" -left-> "0..*" ResultadoCobro
+Edificio "1" o-up- "0..*" UnidadPrivativa
+Condominio "1" o-up- "0..*" Edificio
+Condominio "1" *-up- "1" CatalogoCondominio
+CatalogoCondominio "1" -up- "0..*" Inmueble
+Inmueble "1" -- "0..*" RestriccionFisica
+RestriccionFisica "1" *-- "1" Intervalo
+CasoFortuito "0..1" -up- "0..*" RestriccionFisica
+Inmueble "1" -- "0..*" CasoFortuito
+Inmueble ..> EstadoFisico
+Inmueble "1" -- "0..*" HistorialCambio
 
-UnidadPrivativa "1" -- "0..*" RegistroPropiedad : titularidad
+' Alineación visual, sin semántica de dominio
+IPagosGRA -[hidden]right- Usuario
+IControlAcceso -[hidden]right- IComunicacion
+OrdenCobro -[hidden]right- ControlAgenda
+ControlAgenda -[hidden]right- ControlInmuebles
+AvisosInmueble -[hidden]right- IInmuebles
+RegistroPropiedad -[hidden]right- Edificio
+Edificio -[hidden]right- CatalogoCondominio
+CatalogoCondominio -[hidden]right- EspacioComun
+EspacioComun -[hidden]right- RestriccionFisica
+Condominio -[hidden]right- HistorialCambio
+HistorialCambio -[hidden]right- EstadoFisico
+EstadoFisico -[hidden]right- CasoFortuito
+CasoFortuito -[hidden]right- Intervalo
+Usuario -[hidden]down- ControlAgenda
+SolicitudComunicacion -[hidden]down- IInmuebles
+OrdenCobro -[hidden]down- ResultadoCobro
+AvisosInmueble -[hidden]down- Inmueble
+ResultadoCobro -[hidden]down- RegistroPropiedad
+AgendaInmueble -[hidden]down- Edificio
+UnidadPrivativa -[hidden]down- CatalogoCondominio
+RegistroPropiedad -[hidden]down- Condominio
+Edificio -[hidden]down- HistorialCambio
+CatalogoCondominio -[hidden]down- EstadoFisico
+EspacioComun -[hidden]down- CasoFortuito
 
-UnidadPrivativa "1" -- "0..*" AgendaInmueble : agenda
-
-Inmueble "1" -- "0..*" CasoFortuito : incidencias
-
-Inmueble "1" -- "0..*" HistorialCambio : cambios
-
-' ========================================
-' 5. INTEGRACIONES ENTRE MODULOS
-' ========================================
-
-RegistroPropiedad ..> GRB : titular y rol
-
-EspacioComun ..> GRD : reglas de uso
-
-CasoFortuito ..> GRF : solicitar aviso
-
-AgendaInmueble ..> GRA : cobro condicional
-
-' ========================================
-' 6. REGLAS DEL PROYECTO
-' ========================================
-
-legend bottom
-
-|= Referencia |= Responsabilidad |
-| CU01-CU02 | GRC gestiona inmuebles, catalogo y areas comunes. |
-| CU03 | Propiedad, copropiedad y traspasos; usuarios en GRB. |
-| CU04-CU06 | GRC agenda inmuebles; GRD reserva espacios comunes. |
-| CU07-CU08 | Incidencias, reparaciones y reportes. |
-| CU09 | Disponibilidad segun restricciones y fechas. |
-| CU10 | GRC solicita avisos; GRF los envia. |
-| CU11-CU12 | Estado fisico e historial de cambios. |
-| CU13 | GRA procesa los pagos; GRC registra resultados. |
-| Usuarios | Residente y habitante representan el mismo rol. |
-| Directiva | Validar permisos para asambleas y administracion. |
-
+legend bottom center
+  <b>GRC</b>     <back:#E6F7F0> Dominio </back>     <back:#ECF3FF> Control </back>     <back:#EEEAFE> Interfaz </back>     <back:#F5F7FA> Datos </back>     <back:#FFF3D8> Estado </back>     ·     «GR…» identifica al grupo responsable.
+  GRC administra el catálogo físico. GRD consulta restricciones y administra la disponibilidad de espacios comunes.
+  Solo las unidades privativas admiten agenda. Verificar traslapes al agendar o reprogramar. El historial conserva los valores anteriores.
+  GRA procesa el cobro cuando corresponde. GRC valida agenda, operación, importe, moneda y referencia antes de registrar el resultado una sola vez.
+  <b>SOLID:</b>  <b>S</b> ControlInmuebles, ControlAgenda, ConsultaFisica y AvisosInmueble separan responsabilidades  ·  <b>O</b> Inmueble permite nuevos subtipos sin alterar CatalogoCondominio
+  <b>L</b> UnidadPrivativa y EspacioComun sustituyen a Inmueble  ·  <b>I</b> Interfaces segregadas (IInmuebles, IControlAcceso, IPagosGRA, IComunicacion)  ·  <b>D</b> Controladores dependen de interfaces (ConsultaFisica implementa IInmuebles)
 endlegend
-
 @enduml
