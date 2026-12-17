@@ -1,129 +1,138 @@
 @startuml
-!pragma layout smetana
+
 left to right direction
 
-' ==========================================
-' CONFIGURACIÓN VISUAL
-' ==========================================
+title GRE - Check-in y Control de Visitas
 
-skinparam defaultFontName Arial
 skinparam shadowing false
-skinparam ArrowColor #374B5D
-skinparam rectangleBorderColor #52697B
-skinparam nodesep 55
-skinparam groupInheritance 2
-skinparam ranksep 30
+skinparam packageStyle rectangle
+skinparam linetype polyline
+skinparam nodesep 15
+skinparam ranksep 45
+skinparam defaultTextAlignment center
+skinparam defaultFontSize 12
+skinparam ArrowFontSize 10
+skinparam dpi 100
 
 skinparam usecase {
-  BackgroundColor #E1F5EF
-  BorderColor #428578
-  FontColor #163E38
+    BackgroundColor #E2F3ED
+    BorderColor #76A99A
 }
 
-' ==========================================
-' ACTORES PRINCIPALES
-' ==========================================
+skinparam rectangle {
+    BackgroundColor #FAFAFA
+    BorderColor #888888
+}
 
-actor Guardia as G
+' ACTORES
+
 actor Residente as R
+actor Guardia as G
 actor Administrador as A
 
-' ==========================================
-' SISTEMAS EXTERNOS
-' ==========================================
-
-actor "Usuarios y accesos\n(GRB)" as GRB <<system>>
-actor "Gestión de inmuebles\n(GRC)" as GRC <<system>>
+actor "Usuarios y acceso\n(GRB)" as GRB <<system>>
+actor "Inmuebles\n(GRC)" as GRC <<system>>
 actor "Comunicación\n(GRF)" as GRF <<system>>
 
-' ==========================================
-' LÍMITE DEL MÓDULO
-' ==========================================
+rectangle "GRE · Gestión de visitas" {
 
-rectangle "GRE · Check-in y Control de Visitas" {
+    ' CASOS PRINCIPALES
 
-  ' CASOS DE USO PRINCIPALES
-  usecase "GRE-CU01\nRegistrar entrada\nde visitante" as Entrada
-  usecase "GRE-CU02\nProgramar visita\n(Pre-registro)" as Programar
-  usecase "GRE-CU03\nConfirmar llegada\nde visita programada" as Confirmar
-  usecase "GRE-CU04\nRegistrar salida\nde visitante" as Salida
-  usecase "GRE-CU05\nConsultar historial\ny visitas en curso" as Historial
-  usecase "GRE-CU06\nConfigurar límite\nde parqueaderos" as ConfigParqueo
-  usecase "GRE-CU07\nEnviar alerta rápida" as Alerta
+    usecase "GRE-CU02\nProgramar visita" as CU02
 
-  ' SUBCASOS / TIPOS DE ALERTA (Generalización como medios de pago en GRA)
-  usecase "Emitir alerta de\nemergencia real" as Emergencia
-  usecase "Emitir alerta de\nsimulacro" as Simulacro
+    usecase "GRE-CU03\nConfirmar llegada\nprogramada" as CU03
 
-  ' CASOS DE USO COMPLEMENTARIOS
-  usecase "Validar destino y\nresidente autorizado" as ValidarDestino #E3F0FC
-  usecase "Asignar parqueadero\nde visita" as AsignarParqueo #E3F0FC
-  usecase "Liberar parqueadero\nasignado" as LiberarParqueo #E3F0FC
-  usecase "Registrar evento en\nauditoría" as Auditoria #E3F0FC
-  usecase "Notificar llegada\no alerta" as Notificar #E3F0FC
+    usecase "GRE-CU01\nRegistrar entrada" as CU01
+
+    usecase "GRE-CU04\nRegistrar salida" as CU04
+
+    usecase "GRE-CU05\nConsultar historial\ny visitas en curso" as CU05
+
+    usecase "GRE-CU06\nConfigurar límite\nde parqueaderos" as CU06
+
+    usecase "GRE-CU07\nEnviar alerta rápida\n(real o simulacro)" as CU07
+
+    ' CASOS COMPLEMENTARIOS
+
+    usecase "Validar destino\ny residente" as VD #E3F0FC
+
+    usecase "Asignar\nparqueadero" as AP #E3F0FC
+
+    usecase "Liberar\nparqueadero" as LP #E3F0FC
+
+    usecase "Registrar\nauditoría" as AU #E3F0FC
+
+    usecase "Notificar llegada" as NL #E3F0FC
+
+    usecase "Recordar visita\nprogramada" as RV #E3F0FC
+
+    usecase "Difundir alerta" as DA #E3F0FC
 }
 
-' ==========================================
-' ASOCIACIONES DEL GUARDIA
-' ==========================================
+' RESIDENTE
 
-G -- Entrada
-G -- Confirmar
-G -- Salida
-G -- Historial
-G -- Alerta
+R -- CU02
+R -- CU05
+R -- NL
 
-' ==========================================
-' ASOCIACIONES DEL RESIDENTE
-' ==========================================
+' GUARDIA
 
-R -- Programar
-R -- Historial
-R -- Notificar : recibe
+G -- CU01
+G -- CU03
+G -- CU04
+G -- CU05
+G -- CU07
+G -- RV
 
-' ==========================================
-' ASOCIACIONES DEL ADMINISTRADOR
-' ==========================================
+' ADMINISTRADOR
 
-A -- ConfigParqueo
-A -- Historial
-A -- Alerta
+A -- CU05
+A -- CU06
+A -- CU07
 
-' ==========================================
-' INTEGRACIONES EXTERNAS
-' ==========================================
+' SISTEMAS EXTERNOS
 
-GRB -down- ValidarDestino
-GRC -down- ValidarDestino
-Notificar -- GRF
-Alerta -- GRB : destinatarios activos
+VD -- GRB
+VD -- GRC
 
-' ==========================================
-' GENERALIZACIONES
-' ==========================================
+NL -- GRF
+RV -- GRF
+DA -- GRF
 
-Alerta <|-- Emergencia
-Alerta <|-- Simulacro
+DA -- GRB : destinatarios
 
-' ==========================================
-' RELACIONES INCLUDE
-' ==========================================
+' VALIDACIONES
 
-Entrada ..> ValidarDestino : <<include>>
-Confirmar ..> ValidarDestino : <<include>>
-Entrada ..> Auditoria : <<include>>
-Salida ..> Auditoria : <<include>>
-ConfigParqueo ..> Auditoria : <<include>>
-Alerta ..> Auditoria : <<include>>
-Alerta ..> Notificar : <<include>>
+CU01 ..> VD : <<include>>
+CU02 ..> VD : <<include>>
+CU03 ..> VD : <<include>>
 
-' ==========================================
-' RELACIONES EXTEND
-' ==========================================
+' NOTIFICACIONES
 
-Entrada <.. AsignarParqueo : <<extend>>\n[ingresa en vehículo]
-Confirmar <.. AsignarParqueo : <<extend>>\n[ingresa en vehículo]
-Salida <.. LiberarParqueo : <<extend>>\n[tenía plaza asignada]
-Entrada <.. Notificar : <<extend>>\n[ingreso registrado]
-Programar <.. Notificar : <<extend>>\n[recordatorio próximo]
+CU01 ..> NL : <<include>>
+CU03 ..> NL : <<include>>
+CU07 ..> DA : <<include>>
+
+' PARQUEADEROS
+
+CU01 <.. AP : <<extend>>\n[plaza disponible]
+CU03 <.. AP : <<extend>>\n[plaza disponible]
+CU04 <.. LP : <<extend>>\n[plaza asignada]
+
+' AUDITORÍA
+
+CU01 ..> AU : <<include>>
+CU03 ..> AU : <<include>>
+CU04 ..> AU : <<include>>
+CU06 ..> AU : <<include>>
+CU07 ..> AU : <<include>>
+
+' DISTRIBUCIÓN
+
+R -[hidden]down- G
+G -[hidden]down- A
+
+GRB -[hidden]down- GRC
+GRC -[hidden]down- GRF
+
 @enduml
