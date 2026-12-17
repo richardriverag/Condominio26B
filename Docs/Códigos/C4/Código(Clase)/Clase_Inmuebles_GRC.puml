@@ -1,0 +1,160 @@
+@startuml
+top to bottom direction
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam linetype polyline
+skinparam nodesep 38
+skinparam ranksep 65
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Arial"
+skinparam defaultFontSize 11
+hide empty members
+hide circle
+
+skinparam package {
+  BorderColor #94A3B8
+  BackgroundColor #F8FAFC
+  FontColor #0F172A
+  FontStyle bold
+  Padding 18
+}
+
+skinparam interface {
+  BackgroundColor #DBEAFE
+  BorderColor #1D4ED8
+  FontColor #1E3A8A
+}
+
+skinparam class {
+  BackgroundColor #DCFCE7
+  BorderColor #15803D
+  FontColor #14532D
+  BackgroundColor<<externo>> #DBEAFE
+  BorderColor<<externo>> #1D4ED8
+  FontColor<<externo>> #1E3A8A
+  BackgroundColor<<control>> #E0E7FF
+  BorderColor<<control>> #4338CA
+  FontColor<<control>> #1E1B4B
+  BackgroundColor<<repositorio>> #EDE9FE
+  BorderColor<<repositorio>> #6D28D9
+  FontColor<<repositorio>> #2E1065
+}
+
+skinparam enum {
+  BackgroundColor #FEF3C7
+  BorderColor #B45309
+  FontColor #78350F
+}
+
+title Condominio26B · GRC · Diagrama de Código (C4 · Nivel 4)
+
+package "Dominio y Estados (GRC)" as Dominio {
+  class Condominio
+  class Edificio
+  class Inmueble
+  class UnidadPrivativa
+  class EspacioComun
+  class RegistroPropiedad
+  class CasoFortuito
+  class RestriccionFisica
+  class Intervalo
+  class HistorialCambio
+  class AgendaInmueble
+
+  enum EstadoFisico {
+    OPERATIVO
+    EN_REPARACION
+    FUERA_DE_SERVICIO
+  }
+
+  enum EstadoAgenda {
+    PENDIENTE_PAGO
+    CONFIRMADA
+    REPROGRAMADA
+    CANCELADA
+  }
+
+  enum TipoUnidad {
+    DEPARTAMENTO_2D
+    DEPARTAMENTO_3D
+    SUITE
+    ESTUDIO
+    LOCAL_COMERCIAL
+  }
+
+  Condominio "1" --> "0..*" Edificio
+  Condominio "1" --> "0..*" Inmueble
+  Inmueble <|-- UnidadPrivativa
+  Inmueble <|-- EspacioComun
+  Inmueble "1" --> "0..*" RegistroPropiedad
+  Inmueble "1" --> "0..*" CasoFortuito
+  Inmueble "1" --> "0..*" RestriccionFisica
+  Inmueble "1" --> "0..*" HistorialCambio
+  UnidadPrivativa "1" --> "0..*" AgendaInmueble
+  RestriccionFisica "1" --> "1" Intervalo
+  AgendaInmueble "1" --> "1" Intervalo
+  Inmueble ..> EstadoFisico
+  AgendaInmueble ..> EstadoAgenda
+  UnidadPrivativa ..> TipoUnidad
+}
+
+package "Control y Persistencia (GRC)" as Control {
+  class "ControlInmuebles" as ControlInmuebles <<control>>
+  class "ControlAgenda" as ControlAgenda <<control>>
+  class "ConsultaFisica" as ConsultaFisica <<control>>
+  class "AvisosInmueble" as AvisosInmueble <<control>>
+  class "RepositorioInmueblesFirestore" as RepoInmuebles <<repositorio>>
+
+  ControlInmuebles -[hidden]right-> ControlAgenda
+  ControlInmuebles -[hidden]down-> ConsultaFisica
+  ControlAgenda -[hidden]down-> AvisosInmueble
+  ConsultaFisica -[hidden]down-> RepoInmuebles
+  AvisosInmueble -[hidden]left-> RepoInmuebles
+}
+
+package "Contratos Externos e Interfaces" as Contratos {
+  interface "<<GRC>>\nIInmuebles" as IInmuebles
+  interface "<<GRB>>\nIControlAcceso" as IControlAcceso
+  interface "<<GRB>>\nIDirectorioUsuarios" as IDirectorioUsuarios
+  interface "<<GRA>>\nIPagosGRA" as IPagosGRA
+  class "<<GRA>>\nOrdenCobro" as OrdenCobro <<externo>>
+  class "<<GRA>>\nResultadoCobro" as ResultadoCobro <<externo>>
+  interface "<<GRF>>\nIComunicacion" as IComunicacion
+  class "<<GRF>>\nSolicitudComunicacion" as SolicitudComunicacion <<externo>>
+
+  IInmuebles -[hidden]right-> IControlAcceso
+  IControlAcceso -[hidden]right-> IDirectorioUsuarios
+  IDirectorioUsuarios -[hidden]right-> IPagosGRA
+  IInmuebles -[hidden]down-> OrdenCobro
+  OrdenCobro -[hidden]right-> ResultadoCobro
+  ResultadoCobro -[hidden]right-> IComunicacion
+  IComunicacion -[hidden]right-> SolicitudComunicacion
+}
+
+Dominio -[hidden]down-> Control
+Control -[hidden]down-> Contratos
+
+' Conexiones Dominio <-> Control y Persistencia
+RepoInmuebles --> Inmueble
+RepoInmuebles --> AgendaInmueble
+ControlInmuebles ..> RegistroPropiedad
+ControlInmuebles ..> CasoFortuito
+ControlInmuebles ..> HistorialCambio
+ControlAgenda ..> UnidadPrivativa
+ControlAgenda ..> RestriccionFisica
+ConsultaFisica ..> EspacioComun
+
+' Conexiones Control y Persistencia <-> Contratos
+ConsultaFisica ..|> IInmuebles
+ControlInmuebles ..> IControlAcceso
+ControlInmuebles ..> IDirectorioUsuarios
+ControlAgenda ..> IControlAcceso
+ControlAgenda ..> IPagosGRA
+ControlAgenda ..> OrdenCobro
+ControlAgenda ..> ResultadoCobro
+AvisosInmueble ..> IComunicacion
+AvisosInmueble ..> SolicitudComunicacion
+
+@enduml
