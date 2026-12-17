@@ -1,0 +1,1154 @@
+@startuml Condominio26B_Unificado
+' Condominio26B · Diagrama de Clases Unificado (GRA - GRF)
+' Si Graphviz tarda o corta la imagen por tamaño, descomenta la siguiente línea:
+' !pragma layout smetana
+
+top to bottom direction
+hide circle
+hide empty members
+
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam roundcorner 7
+skinparam packageStyle rectangle
+skinparam linetype polyline
+skinparam nodesep 30
+skinparam ranksep 45
+skinparam padding 2
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 12
+skinparam classFontSize 14
+skinparam classFontStyle bold
+skinparam classFontColor #12324A
+skinparam classAttributeFontColor #1F3B4A
+skinparam classAttributeFontSize 12
+skinparam stereotypeFontSize 10
+skinparam stereotypeFontColor #476681
+skinparam ArrowColor #47657B
+skinparam ArrowFontColor #314D5E
+skinparam ArrowFontSize 11
+skinparam ArrowThickness 1.1
+skinparam TitleFontSize 22
+skinparam TitleFontColor #133952
+skinparam dpi 150
+
+skinparam package {
+  BackgroundColor #FAFCFE
+  BorderColor #8FA8BA
+  FontColor #133952
+  FontStyle bold
+}
+
+title Condominio26B · Diagrama de Clases Unificado (GRA – GRF)
+
+' ==============================================================================
+' MÓDULO GRB · USUARIOS Y ADMINISTRADORES
+' ==============================================================================
+package "GRB · Usuarios y Administradores" as PKG_GRB {
+  ' --- Interfaces ---
+  interface IAutenticacion <<GRB>> #EEEAFE;line:7656AC {
+    + crearCuenta(email : String) : Id
+    + validar(email : String, clave : String) : Boolean
+    + cambiarClave(id : Id, clave : String)
+    + revocarSesiones(id : Id)
+  }
+  interface IControlAcceso <<GRB>> #EEEAFE;line:7656AC {
+    + usuarioActual() : Usuario
+    + estaActivo(userId : Id) : Boolean
+    + tienePermiso(userId : Id, cod : String, condId : Id) : Boolean
+    + esAdminDeCondominio(userId : Id, condId : Id) : Boolean
+    + esResidenteDeUnidad(userId : Id, unidadId : Id) : Boolean
+    + esResidenteDeCondominio(userId : Id, condId : Id) : Boolean
+  }
+  interface IDirectorio <<GRB>> #EEEAFE;line:7656AC {
+    + activos(condId : Id) : Set<Id>
+    + residentes(condId : Id) : Set<Id>
+    + trabajadores(condId : Id) : Set<Id>
+    + guardias(condId : Id) : Set<Id>
+    + residentesDeUnidad(unidadId : Id) : Set<Id>
+  }
+  interface IContactoVisita <<GRB>> #EEEAFE;line:7656AC {
+    + contactoEmergencia(id : Id) : ContactoEmergencia [0..1]
+  }
+  interface ICanales <<GRB>> #EEEAFE;line:7656AC {
+    + canalesDe(id : Id) : Set<Canal>
+    + enSilencio(id : Id, momento : Instante) : Boolean
+    + destino(id : Id, canal : Canal) : String
+  }
+
+  ' --- Controladores ---
+  class ControlSesion <<control>> #ECF3FF;line:3B69AF {
+    + iniciarSesion(email : String, clave : String) : Sesion
+    + cambiarClaveTemporal(clave : String)
+    + solicitarRecuperacion(email : String)
+    + restablecer(codigo : String, clave : String)
+    + cerrarSesion()
+  }
+  class ControlUsuarios <<control>> #ECF3FF;line:3B69AF {
+    + registrar(datos : AltaUsuario) : Usuario
+    + asignarPerfil(id : Id, perfil : AsignacionPerfil)
+    + actualizarPermisos(rolId : Id, permisos : Set<Permiso>)
+    + cambiarEstado(id : Id, estado : EstadoUsuario)
+    + actualizarResidencia(id : Id, unidadId : Id)
+    + guardarPreferencias(id : Id, prefs : PreferenciasUsuario)
+    + actualizarContacto(id : Id, datos : ContactoEmergencia)
+  }
+  class ControlAcceso <<control>> #ECF3FF;line:3B69AF {
+    + usuarioActual() : Usuario
+    + estaActivo(userId : Id) : Boolean
+    + tienePermiso(userId : Id, cod : String, condId : Id) : Boolean
+    + esAdminDeCondominio(userId : Id, condId : Id) : Boolean
+    + esResidenteDeUnidad(userId : Id, unidadId : Id) : Boolean
+    + esResidenteDeCondominio(userId : Id, condId : Id) : Boolean
+  }
+  class Padron <<control>> #ECF3FF;line:3B69AF {
+    + buscar(filtro : FiltroUsuario) : List<FichaAutorizada>
+    + contactoEmergencia(id : Id) : ContactoEmergencia [0..1]
+    + activos(condId : Id) : Set<Id>
+    + residentes(condId : Id) : Set<Id>
+    + trabajadores(condId : Id) : Set<Id>
+    + guardias(condId : Id) : Set<Id>
+    + residentesDeUnidad(unidadId : Id) : Set<Id>
+    + canalesDe(id : Id) : Set<Canal>
+    + enSilencio(id : Id, momento : Instante) : Boolean
+    + destino(id : Id, canal : Canal) : String
+  }
+
+  ' --- Dominio ---
+  enum EstadoUsuario #FFF3D8;line:BB8226 {
+    ACTIVO
+    INACTIVO
+    BLOQUEADO
+  }
+  class Usuario <<GRB>> #E6F7F0;line:30846E {
+    - id : Id {readOnly}
+    - cedula : String {unique}
+    - nombre : String
+    - email : String {unique}
+    - telefono : String
+    - estado : EstadoUsuario
+    + estaActivo() : Boolean
+    + actualizarDatos(nombre : String, tel : String)
+  }
+  class Credencial #E6F7F0;line:30846E {
+    - referenciaAuth : Id
+    - cambioPendiente : Boolean
+    - intentosFallidos : int
+    - bloqueadaHasta : Instante [0..1]
+    + registrarFallo(ahora : Instante)
+    + reiniciarIntentos()
+  }
+  class TokenRecuperacion #E6F7F0;line:30846E {
+    - id : Id
+    - expiraEn : Instante
+    - usado : Boolean
+    + esValido(ahora : Instante) : Boolean
+    + marcarUsado()
+  }
+  class Sesion <<GRB>> #E6F7F0;line:30846E {
+    - id : Id
+    - creadaEn : Instante
+    - expiraEn : Instante
+    - activa : Boolean
+    + esValida(ahora : Instante) : Boolean
+    + invalidar()
+  }
+  class PreferenciasUsuario #E6F7F0;line:30846E {
+    - canalesActivos : Set<Canal>
+    - silencioDesde : Hora [0..1]
+    - silencioHasta : Hora [0..1]
+    + actualizar(canales : Set<Canal>)
+    + configurarSilencio(inicio : Hora, fin : Hora)
+  }
+  class ContactoEmergencia #E6F7F0;line:30846E {
+    - nombre : String
+    - telefono : String
+    + actualizar(nombre : String, tel : String)
+  }
+  class Permiso #E6F7F0;line:30846E {
+    - id : Id
+    - codigo : String
+    - modulo : String
+    - descripcion : String
+  }
+  class Rol #E6F7F0;line:30846E {
+    - id : Id
+    - nombre : String
+    + asignarPermiso(p : Permiso)
+    + revocarPermiso(p : Permiso)
+    + tienePermiso(cod : String) : Boolean
+  }
+  abstract class AsignacionPerfil #E6F7F0;line:30846E {
+    - id : Id
+    - condominioId : Id
+    - desde : Fecha
+    - hasta : Fecha [0..1]
+    + vigente(hoy : Fecha) : Boolean
+    + finalizar(fecha : Fecha)
+  }
+  class Residencia #E6F7F0;line:30846E {
+    - unidadId : Id
+    - desde : Fecha
+    - hasta : Fecha [0..1]
+    + vigente(hoy : Fecha) : Boolean
+  }
+  class Residente <<GRB>> #E6F7F0;line:30846E {
+    + perteneceAUnidad(unidadId : Id) : Boolean
+  }
+  class Directiva <<GRB>> #E6F7F0;line:30846E {
+    - cargo : String
+    + puedeConvocar(hoy : Fecha) : Boolean
+  }
+  class Administrador <<GRB>> #E6F7F0;line:30846E {
+    + puedeGestionar(condId : Id) : Boolean
+  }
+  class Trabajador <<GRB>> #E6F7F0;line:30846E {
+    - puesto : String
+  }
+  class Guardia <<GRB>> #E6F7F0;line:30846E {
+    - turno : String
+    - puestoAsignado : String
+  }
+  class PersonalMantenimiento <<GRB>> #E6F7F0;line:30846E {
+    - especialidad : String
+  }
+
+  ' Relaciones internas GRB
+  IControlAcceso ..> Usuario
+  ControlSesion .up.> IAutenticacion
+  ControlUsuarios .up.> IAutenticacion
+  ControlUsuarios .up.> IControlAcceso
+  ControlAcceso .up.|> IControlAcceso
+  Padron .up.> IControlAcceso
+  Padron .up.|> IDirectorio
+  Padron .up.|> IContactoVisita
+  Padron .up.|> ICanales
+
+  ControlSesion ..> TokenRecuperacion
+  ControlSesion ..> Credencial
+  ControlSesion ..> Sesion
+  ControlUsuarios ..> Usuario
+  ControlAcceso ..> Usuario
+  Padron ..> Usuario
+
+  Credencial "1" *-- "0..*" TokenRecuperacion
+  Usuario "1" *-- "1" Credencial
+  Usuario "1" *-- "0..*" Sesion
+  Usuario ..> EstadoUsuario
+  Usuario "1" *-- "1" PreferenciasUsuario
+  Usuario "1" *-- "0..1" ContactoEmergencia
+  Usuario "1" *-- "0..*" Residencia
+  Usuario "1" *-- "1..*" AsignacionPerfil
+
+  Rol "0..*" o-- "0..*" Permiso
+  AsignacionPerfil "0..*" --> "1" Rol
+  Residente -up-|> AsignacionPerfil
+  Directiva -up-|> AsignacionPerfil
+  Administrador -up-|> AsignacionPerfil
+  Trabajador -up-|> AsignacionPerfil
+  Guardia -up-|> Trabajador
+  PersonalMantenimiento -up-|> Trabajador
+  Residente "0..*" -- "1..*" Residencia
+}
+
+' ==============================================================================
+' MÓDULO GRC · GESTIÓN DE INMUEBLES
+' ==============================================================================
+package "GRC · Gestión de Inmuebles" as PKG_GRC {
+  ' --- Interfaz ---
+  interface IInmuebles <<GRC>> #EEEAFE;line:7656AC {
+    + condominioActivo(id : Id) : Boolean
+    + unidadActiva(unidadId : Id, condId : Id) : Boolean
+    + espacio(id : Id) : EspacioComun
+    + restricciones(id : Id, lapso : Intervalo) : List<RestriccionFisica>
+  }
+
+  ' --- Controladores ---
+  class ControlAgenda <<control>> #ECF3FF;line:3B69AF {
+    + agendar(unidadId : Id, lapso : Intervalo) : Id
+    + cancelar(id : Id, motivo : String)
+    + reprogramar(id : Id, nuevo : Intervalo)
+    + solicitarCobro(orden : OrdenCobro) : Id
+    + recibirResultado(r : ResultadoCobro)
+  }
+  class ControlInmuebles <<control>> #ECF3FF;line:3B69AF {
+    + registrar(inmueble : Inmueble)
+    + actualizarEstado(id : Id, estado : EstadoFisico)
+    + registrarPropiedad(id : Id, registro : RegistroPropiedad)
+    + registrarIncidencia(id : Id, caso : CasoFortuito)
+    + reporte(filtro : Filtro) : List<HistorialCambio>
+  }
+  class AvisosInmueble <<control>> #ECF3FF;line:3B69AF {
+    + avisarCambio(inmuebleId : Id)
+    + programarRecordatorio(agendaId : Id, fecha : Instante)
+  }
+  class ConsultaFisica <<control>> #ECF3FF;line:3B69AF {
+    + condominioActivo(id : Id) : Boolean
+    + unidadActiva(unidadId : Id, condId : Id) : Boolean
+    + espacio(id : Id) : EspacioComun
+    + restricciones(id : Id, lapso : Intervalo) : List<RestriccionFisica>
+  }
+
+  ' --- Dominio ---
+  enum EstadoFisico #FFF3D8;line:BB8226 {
+    OPERATIVO
+    EN_REPARACION
+    FUERA_DE_SERVICIO
+  }
+  class Condominio <<GRC>> #E6F7F0;line:30846E {
+    - id : Id
+    - nombre : String
+    - direccion : String
+  }
+  class Edificio #E6F7F0;line:30846E {
+    - id : Id
+    - nombre : String
+    - direccion : String
+  }
+  class CatalogoCondominio #E6F7F0;line:30846E {
+    - actualizadoEn : Instante
+    + actualizarFicha(id : Id, ficha : Ficha)
+    + consultar(filtro : Filtro) : List<Inmueble>
+  }
+  abstract class Inmueble <<GRC>> #E6F7F0;line:30846E {
+    - id : Id
+    - condominioId : Id
+    - codigo : String
+    - superficieM2 : Decimal
+    - estadoFisico : EstadoFisico
+    + cambiarEstado(nuevo : EstadoFisico)
+  }
+  class UnidadPrivativa <<GRC>> #E6F7F0;line:30846E {
+    - tipo : TipoUnidad
+    - habitaciones : int [0..1]
+    - piso : int
+    + validarDormitorios() : Boolean
+  }
+  class EspacioComun <<GRC>> #E6F7F0;line:30846E {
+    - tipo : TipoEspacio
+    - aforoMaximo : int
+    - normasUso : String
+    + admiteUso() : Boolean
+  }
+  class AgendaInmueble #E6F7F0;line:30846E {
+    - id : Id
+    - responsableId : Id
+    - lapso : Intervalo
+    - estado : EstadoAgenda
+    - tarifa : Dinero [0..1]
+    - operacionId : Id [0..1]
+    + cancelar(motivo : String)
+    + reprogramar(nuevo : Intervalo)
+    + registrarResultado(r : ResultadoCobro)
+  }
+  class RegistroPropiedad #E6F7F0;line:30846E {
+    - propietarioId : Id
+    - porcentaje : Decimal
+    - desde : Fecha
+    - hasta : Fecha [0..1]
+    + registrarTraspaso(fecha : Fecha)
+    + vigente(hoy : Fecha) : Boolean
+  }
+  class RestriccionFisica <<GRC>> #E6F7F0;line:30846E {
+    - id : Id
+    - inmuebleId : Id
+    - lapso : Intervalo
+    - motivo : String
+    + afecta(lapso : Intervalo) : Boolean
+  }
+  class CasoFortuito #E6F7F0;line:30846E {
+    - id : Id
+    - tipo : TipoIncidencia
+    - descripcion : String
+    - registradoEn : Instante
+    + restringir(lapso : Intervalo)
+    + cerrar(fecha : Instante)
+  }
+  class Intervalo <<GRC>> #E6F7F0;line:30846E {
+    - inicio : Instante
+    - fin : Instante
+    + seTraslapa(otro : Intervalo) : Boolean
+  }
+  class HistorialCambio #E6F7F0;line:30846E {
+    - id : Id
+    - inmuebleId : Id
+    - actorId : Id
+    - fecha : Instante
+    - accion : String
+    - anterior : String
+    - nuevo : String
+  }
+
+  ' Relaciones internas GRC
+  ConsultaFisica .up.|> IInmuebles
+  IInmuebles ..> EspacioComun
+  ConsultaFisica ..> RestriccionFisica
+  ConsultaFisica ..> Inmueble
+  ControlInmuebles ..> AvisosInmueble
+  ControlAgenda ..> AvisosInmueble
+  ControlAgenda ..> AgendaInmueble
+  ControlInmuebles ..> Inmueble
+  ControlInmuebles ..> UnidadPrivativa
+
+  UnidadPrivativa -up-|> Inmueble
+  EspacioComun -up-|> Inmueble
+  UnidadPrivativa "1" -- "0..*" AgendaInmueble
+  UnidadPrivativa "1" -- "0..*" RegistroPropiedad
+  Edificio "1" o-- "0..*" UnidadPrivativa
+  Condominio "1" o-- "0..*" Edificio
+  Condominio "1" *-- "1" CatalogoCondominio
+  CatalogoCondominio "1" -- "0..*" Inmueble
+  Inmueble "1" -- "0..*" RestriccionFisica
+  RestriccionFisica "1" *-- "1" Intervalo
+  CasoFortuito "0..1" -- "0..*" RestriccionFisica
+  Inmueble "1" -- "0..*" CasoFortuito
+  Inmueble ..> EstadoFisico
+  Inmueble "1" -- "0..*" HistorialCambio
+}
+
+' ==============================================================================
+' MÓDULO GRA · PAGOS Y FINANZAS
+' ==============================================================================
+package "GRA · Pagos y Finanzas" as PKG_GRA {
+  ' --- Interfaces y DTOs ---
+  interface IPagosGRA <<GRA>> #EEEAFE;line:7656AC {
+    + procesarCobro(orden : OrdenCobro) : Id
+    + consultarResultado(operacionId : Id) : ResultadoCobro
+  }
+  interface IBanco #EEEAFE;line:7656AC {
+    + solicitarCobro(pagoId : Id, importe : Dinero) : Id
+    + consultarEstado(operacionId : Id) : Resultado
+    + devolver(operacionId : Id) : Resultado
+  }
+  class OrdenCobro <<GRA>> #F5F7FA;line:758CA4 {
+    + agendaId : Id {readOnly}
+    + unidadId : Id {readOnly}
+    + responsableId : Id {readOnly}
+    + importe : Dinero {readOnly}
+    + claveUnica : String {readOnly}
+  }
+  class ResultadoCobro <<GRA>> #F5F7FA;line:758CA4 {
+    + operacionId : Id {readOnly}
+    + agendaId : Id {readOnly}
+    + estado : EstadoCobro {readOnly}
+    + importe : Dinero {readOnly}
+    + referencia : String {readOnly}
+    + motivo : String [0..1] {readOnly}
+  }
+
+  ' --- Controladores / Gestión ---
+  class ConsultaHistorial <<control>> #ECF3FF;line:3B69AF {
+    + ejecutar(unidadId : Id) : HistorialPagos
+  }
+  class GestorPagos <<control>> #ECF3FF;line:3B69AF {
+    + registrarPago(obligacionId : Id, detalle : DetallePago) : Id
+    + registrarPlan(obligacionId : Id) : PlanCuotas
+    + consultarCuenta(unidadId : Id) : EstadoCuenta
+    + seguimiento(pagoId : Id) : SolicitudPago
+    + procesarCobro(orden : OrdenCobro) : Id
+    + consultarResultado(operacionId : Id) : ResultadoCobro
+  }
+  class ConciliadorPagos <<control>> #ECF3FF;line:3B69AF {
+    + recibirEvento(evento : EventoBanco)
+    + verificarEfectivo(pagoId : Id, recibido : Dinero)
+    + revisarTransferencia(pagoId : Id, decision : Decision)
+    + confirmarTarjeta(evento : EventoBanco)
+    ~ aplicarUnaVez(pagoId : Id) : MovimientoAplicado
+    + reasignar(origenId : Id, destinoId : Id)
+    + devolver(operacionId : Id) : Devolucion
+  }
+  class GestorAvisos <<control>> #ECF3FF;line:3B69AF {
+    + procesarVencimientos(hoy : Fecha)
+    + notificarResultado(pago : SolicitudPago)
+    + yaAceptado(claveEvento : String) : Boolean
+  }
+
+  ' --- Dominio ---
+  enum EstadoSolicitud #FFF3D8;line:BB8226 {
+    EN_VERIFICACION
+    EN_REVISION_ADMINISTRATIVA
+    PENDIENTE_DE_RESOLUCION
+    PENDIENTE_DE_EFECTIVO
+    APLICADO
+    RECHAZADO
+    CANCELADA
+    VENCIDA
+    DEVUELTA
+    REASIGNADA
+  }
+  class EstadoCuenta #E6F7F0;line:30846E {
+    - unidadId : Id
+    - fechaConsulta : Fecha
+    - obligaciones : List<Obligacion>
+    + calcularSaldoPendiente() : Dinero
+    + listarObligaciones() : List<Obligacion>
+    + proximoVencimiento() : Fecha [0..1]
+  }
+  class Obligacion #E6F7F0;line:30846E {
+    - id : Id
+    - unidadId : Id
+    - responsableId : Id
+    - agendaId : Id [0..1]
+    - periodo : Periodo
+    - vencimiento : Fecha
+    - importeOriginal : Dinero
+    - saldo : Dinero
+    + estaPendiente() : Boolean
+    + proximoVencimiento() : Fecha [0..1]
+    ~ descontar(importe : Dinero)
+  }
+  class PlanCuotas #E6F7F0;line:30846E {
+    - id : Id
+    - registradoEn : Fecha
+    - estado : EstadoPlan
+    + primeraPendiente() : CuotaPlan [0..1]
+    + actualizarEstado()
+  }
+  class CuotaPlan #E6F7F0;line:30846E {
+    - ordinal : int
+    - importe : Dinero
+    - venceEl : Fecha
+    - pagadaEn : Instante [0..1]
+    + estado(hoy : Fecha) : EstadoCuota
+    + marcarPagada(fecha : Instante)
+  }
+  class SolicitudPago #E6F7F0;line:30846E {
+    - id : Id
+    - pagadorId : Id
+    - creadaEn : Instante
+    - importeEsperado : Dinero
+    - estado : EstadoSolicitud
+    - motivoVisible : String [0..1]
+    + estaActiva() : Boolean
+    + puedeAplicarse() : Boolean
+    + cancelarReferencia()
+    ~ transicionar(estado : EstadoSolicitud, motivo : String)
+  }
+  class HistorialPagos #E6F7F0;line:30846E {
+    - pagadorId : Id
+    - unidadId : Id
+    - movimientos : List<MovimientoAplicado> {readOnly}
+    + listar() : List<MovimientoAplicado>
+    + buscar(id : Id) : MovimientoAplicado [0..1]
+  }
+  class MovimientoAplicado #E6F7F0;line:30846E {
+    - id : Id
+    - claveUnica : String {unique}
+    - obligacionDestinoId : Id
+    - aplicadoEn : Instante
+    - importe : Dinero
+    - metodo : MetodoPago
+    - movimientoBancarioId : Id [0..1]
+  }
+  class ComprobanteDigital #E6F7F0;line:30846E {
+    - id : Id
+    - generadoEn : Instante
+    - recibidoEn : Instante
+    + consultarDatos() : ResumenComprobante
+  }
+  abstract class DetallePago #E6F7F0;line:30846E {
+    {abstract} + metodo() : MetodoPago
+  }
+  class DatosTarjeta #E6F7F0;line:30846E {
+    - modalidad : MetodoPago
+    - operacionBancariaId : Id [0..1]
+    - resultado : ResultadoTarjeta [0..1]
+    - importeConfirmado : Dinero [0..1]
+    + metodo() : MetodoPago
+  }
+  class DatosTransferencia #E6F7F0;line:30846E {
+    - referenciaUnica : String
+    - beneficiario : String
+    - cuentaDestino : String
+    - numeroOperacion : String [0..1]
+    - fechaTransferencia : Fecha [0..1]
+    + metodo() : MetodoPago
+  }
+  class ReferenciaEfectivo #E6F7F0;line:30846E {
+    - codigoUnico : String
+    - emitidaEn : Instante
+    - venceEn : Instante
+    - recibidaEn : Instante [0..1]
+    + plazoVigente(ahora : Instante) : Boolean
+    + metodo() : MetodoPago
+  }
+  class VerificacionPago #E6F7F0;line:30846E {
+    - administradorId : Id
+    - fechaHora : Instante
+    - decision : Decision
+    - motivo : String [0..1]
+    + aprobar()
+    + rechazar(motivo : String)
+  }
+  class EntradaAuditoria #E6F7F0;line:30846E {
+    - registroId : Id
+    - fechaHora : Instante
+    - actorId : Id
+    - accion : String
+    - estadoAnterior : String
+    - estadoNuevo : String
+    - motivo : String [0..1]
+    - origenId : Id [0..1]
+    - destinoId : Id [0..1]
+  }
+  class AbonoTransferencia #E6F7F0;line:30846E {
+    - movimientoBancarioId : Id
+    - acreditadoEn : Instante
+    - importe : Dinero
+    - estado : EstadoAbono
+    - referenciaInformada : String [0..1]
+    + reservarParaDevolucion()
+    + consumirParaAplicacion()
+  }
+  class EvidenciaTransferencia #E6F7F0;line:30846E {
+    - id : Id
+    - archivoRef : String
+    - movimientoDeclaradoId : Id
+    - unidadDeclaradaId : Id
+    - presentadaEn : Instante
+  }
+  class Devolucion #E6F7F0;line:30846E {
+    - id : Id
+    - operacionOrigenId : Id
+    - motivo : String
+    - estado : EstadoDevolucion
+    - resueltaEn : Instante [0..1]
+    + resolver(resultado : Resultado)
+  }
+
+  ' Relaciones internas GRA
+  IPagosGRA ..> OrdenCobro
+  IPagosGRA ..> ResultadoCobro
+  GestorPagos .up.|> IPagosGRA
+  GestorPagos ..> ConciliadorPagos
+  ConciliadorPagos ..> GestorAvisos
+  ConciliadorPagos .up.> IBanco
+  ConsultaHistorial ..> HistorialPagos : crea
+  GestorPagos ..> SolicitudPago
+  GestorPagos ..> Obligacion
+  ConciliadorPagos ..> VerificacionPago
+  ConciliadorPagos ..> AbonoTransferencia
+  ConciliadorPagos ..> Devolucion
+  ConciliadorPagos ..> MovimientoAplicado : aplica
+  ConciliadorPagos ..> Obligacion : actualiza saldo
+  GestorAvisos ..> SolicitudPago
+
+  EstadoCuenta --> "0..*" Obligacion : presenta
+  Obligacion "1" *-- "0..1" PlanCuotas
+  PlanCuotas "1" *-- "2" CuotaPlan
+  Obligacion "1" -- "*" SolicitudPago
+  CuotaPlan "0..1" -- "*" SolicitudPago
+  SolicitudPago ..> EstadoSolicitud
+  SolicitudPago "1" -- "0..1" MovimientoAplicado : genera
+  SolicitudPago "1" *-- "1" DetallePago
+  SolicitudPago "0..1" -- "*" EntradaAuditoria : registra
+  SolicitudPago "1" -- "0..*" Devolucion : origina
+  HistorialPagos --> "0..*" MovimientoAplicado : lista
+  MovimientoAplicado "1" *-- "0..1" ComprobanteDigital : solo efectivo
+  DatosTransferencia -up-|> DetallePago
+  DatosTarjeta -up-|> DetallePago
+  ReferenciaEfectivo -up-|> DetallePago
+  DatosTransferencia "0..1" -- "*" EvidenciaTransferencia : respalda
+  VerificacionPago "*" -- "1" SolicitudPago : revisa
+  VerificacionPago "*" --> "0..1" AbonoTransferencia : coteja
+  AbonoTransferencia "0..1" -- "*" EvidenciaTransferencia
+  AbonoTransferencia "0..1" -- "*" Devolucion
+}
+
+' ==============================================================================
+' MÓDULO GRD · RESERVAS DE ESPACIOS COMUNES
+' ==============================================================================
+package "GRD · Reservas de Espacios Comunes" as PKG_GRD {
+  ' --- Interfaz ---
+  interface IRepositorioReservas #EEEAFE;line:7656AC {
+    + aprobarSiDisponible(id : Id, revision : RevisionSolicitud) : Boolean
+    + aprobadas(espacioId : Id, lapso : Intervalo) : List<Reserva>
+    + guardar(reserva : Reserva)
+  }
+
+  ' --- Controladores ---
+  class ControlHorarios <<control>> #ECF3FF;line:3B69AF {
+    + habilitarEspacio(espacioId : Id)
+    + configurar(espacioId : Id, horario : HorarioReservable)
+    + inhabilitarHorario(id : Id)
+  }
+  class ControlReservas <<control>> #ECF3FF;line:3B69AF {
+    + solicitar(espacioId : Id, lapso : Intervalo) : Reserva
+    + cancelar(id : Id, motivo : String)
+    + revisar(id : Id, decision : RevisionSolicitud)
+    + detectarAfectadas(r : RestriccionFisica)
+    + resolverAfectacion(id : Id, accion : String)
+  }
+  class AvisosReserva <<control>> #ECF3FF;line:3B69AF {
+    + solicitarAviso(reserva : Reserva, evento : String)
+    + claveEvento(reservaId : Id, cambioId : Id) : String
+  }
+  class Disponibilidad <<control>> #ECF3FF;line:3B69AF {
+    + consultar(id : Id, lapso : Intervalo) : List<FranjaDisponibilidad>
+    + estaLibre(id : Id, lapso : Intervalo) : Boolean
+    + afectadas(r : RestriccionFisica) : List<Reserva>
+  }
+
+  ' --- Dominio y Datos ---
+  enum EstadoReserva #FFF3D8;line:BB8226 {
+    PENDIENTE
+    APROBADA
+    RECHAZADA
+    CANCELADA
+  }
+  enum EstadoFranja #FFF3D8;line:BB8226 {
+    DISPONIBLE
+    OCUPADA
+    BLOQUEADA
+  }
+  class FranjaDisponibilidad <<datos>> #F5F7FA;line:758CA4 {
+    + espacioId : Id
+    + lapso : Intervalo
+    + estado : EstadoFranja
+    + motivo : String [0..1]
+  }
+  class AreaComun #E6F7F0;line:30846E {
+    - espacioId : Id {unique}
+    - habilitada : Boolean
+    + habilitar()
+    + deshabilitar()
+  }
+  class HorarioReservable #E6F7F0;line:30846E {
+    - id : Id
+    - lapso : Intervalo
+    - recurrencia : String [0..1]
+    - estado : EstadoHorario
+    + habilitar()
+    + bloquear()
+  }
+  class Reserva #E6F7F0;line:30846E {
+    - id : Id
+    - titularId : Id
+    - creadaEn : Instante
+    - lapso : Intervalo
+    - estado : EstadoReserva
+    + aprobar()
+    + rechazar(motivo : String)
+    + cancelar(motivo : String)
+    + esTitular(id : Id) : Boolean
+  }
+  class RevisionSolicitud #E6F7F0;line:30846E {
+    - administradorId : Id
+    - fecha : Instante
+    - aprobada : Boolean
+    - motivo : String [0..1]
+  }
+  class PoliticaCancelacion #E6F7F0;line:30846E {
+    - estadosPermitidos : Set<EstadoReserva>
+    - plazoMinimo : Duracion
+    + permite(r : Reserva, ahora : Instante) : Boolean
+  }
+  class Afectacion #E6F7F0;line:30846E {
+    - reservaId : Id
+    - restriccionId : Id
+    - detectadaEn : Instante
+    - accion : String [0..1]
+    + registrarDecision(adminId : Id, accion : String)
+  }
+
+  ' Relaciones internas GRD
+  ControlReservas ..> AvisosReserva
+  ControlHorarios ..> Disponibilidad
+  ControlReservas ..> Disponibilidad
+  ControlReservas ..> IRepositorioReservas
+  AvisosReserva ..> Reserva
+  ControlHorarios ..> AreaComun
+  ControlHorarios ..> HorarioReservable
+  ControlReservas ..> Reserva
+  ControlReservas ..> PoliticaCancelacion
+  Disponibilidad ..> HorarioReservable
+  Disponibilidad ..> FranjaDisponibilidad
+
+  AreaComun "1" *-- "0..*" HorarioReservable
+  HorarioReservable "1" -- "0..*" Reserva
+  Reserva "1" *-- "0..1" RevisionSolicitud
+  Reserva "1" -- "0..*" Afectacion
+  Reserva ..> EstadoReserva
+  PoliticaCancelacion ..> Reserva
+  FranjaDisponibilidad ..> EstadoFranja
+}
+
+' ==============================================================================
+' MÓDULO GRE · CHECK-IN Y CONTROL DE VISITAS
+' ==============================================================================
+package "GRE · Check-in y Control de Visitas" as PKG_GRE {
+  ' --- Interfaz ---
+  interface IRelojServidor <<GRE>> #EEEAFE;line:7656AC {
+    + ahora() : Instante
+  }
+
+  ' --- Controladores ---
+  class ControlGarita <<control>> #ECF3FF;line:3B69AF {
+    + registrarEntrada(datos : DatosIngreso) : RegistroIngreso
+    + confirmarProgramada(visitaId : Id) : RegistroIngreso
+    + registrarSalida(ingresoId : Id)
+    + programar(visita : VisitaProgramada)
+    + cancelarProgramada(visitaId : Id)
+    + contacto(residenteId : Id) : ContactoEmergencia [0..1]
+  }
+  class PoliticaAccesoGRE <<control>> #ECF3FF;line:3B69AF {
+    + validarDestino(condId : Id, unidadId : Id, residenteId : Id)
+    + puedeConsultar(actorId : Id, unidadId : Id) : Boolean
+  }
+  class GestionParqueadero <<control>> #ECF3FF;line:3B69AF {
+    + configurarLimite(condId : Id, maximo : int)
+    + asignar(ingresoId : Id, plazaId : Id)
+    + liberar(ingresoId : Id)
+  }
+  class AvisosVisita <<control>> #ECF3FF;line:3B69AF {
+    + notificarLlegada(ingreso : RegistroIngreso)
+    + recordarVisita(visita : VisitaProgramada)
+    + difundirAlerta(alerta : AlertaEmergencia)
+  }
+
+  ' --- Dominio ---
+  enum EstadoIngreso #FFF3D8;line:BB8226 {
+    ACTIVO
+    FINALIZADO
+  }
+  enum EstadoProgramacion #FFF3D8;line:BB8226 {
+    PROGRAMADA
+    CONFIRMADA
+    CANCELADA
+  }
+  enum EstadoParqueadero #FFF3D8;line:BB8226 {
+    DISPONIBLE
+    OCUPADA
+  }
+  class Visitante #E6F7F0;line:30846E {
+    - id : Id
+    - nombre : String
+    - documento : String [0..1]
+  }
+  class RegistroIngreso #E6F7F0;line:30846E {
+    - id : Id
+    - guardiaId : Id
+    - residenteId : Id
+    - unidadDestinoId : Id
+    - motivo : String
+    - fechaHoraEntrada : Instante
+    - fechaHoraSalida : Instante [0..1]
+    - estado : EstadoIngreso
+    + estaActivo() : Boolean
+    + registrarSalida(fecha : Instante)
+  }
+  class VisitaProgramada #E6F7F0;line:30846E {
+    - id : Id
+    - residenteId : Id
+    - unidadId : Id
+    - motivo : String
+    - previstaEn : Instante
+    - estado : EstadoProgramacion
+    + confirmarIngreso()
+    + cancelar()
+  }
+  class AsignacionParqueadero #E6F7F0;line:30846E {
+    - desde : Instante
+    - hasta : Instante [0..1]
+    + finalizar(ahora : Instante)
+  }
+  class ParqueaderoVisita #E6F7F0;line:30846E {
+    - id : Id
+    - condominioId : Id
+    - codigo : String
+    - estado : EstadoParqueadero
+    + ocupar()
+    + liberar()
+  }
+  class LimiteParqueaderos #E6F7F0;line:30846E {
+    - condominioId : Id
+    - maximo : int
+    + admite(ocupados : int) : Boolean
+  }
+  class AuditoriaCheckin #E6F7F0;line:30846E {
+    - actorId : Id
+    - referenciaId : Id
+    - fecha : Instante
+    - accion : String
+    + registrarEvento(accion : String)
+  }
+
+  ' Relaciones internas GRE
+  ControlGarita ..> PoliticaAccesoGRE
+  ControlGarita .up.> IRelojServidor
+  ControlGarita ..> GestionParqueadero
+  ControlGarita ..> AvisosVisita
+  ControlGarita --> RegistroIngreso
+  ControlGarita --> VisitaProgramada
+  ControlGarita --> AuditoriaCheckin
+  GestionParqueadero --> ParqueaderoVisita
+  GestionParqueadero --> LimiteParqueaderos
+
+  RegistroIngreso --> EstadoIngreso
+  VisitaProgramada --> EstadoProgramacion
+  ParqueaderoVisita --> EstadoParqueadero
+  RegistroIngreso "0..*" --> "1" Visitante
+  VisitaProgramada "0..*" --> "0..1" Visitante
+  VisitaProgramada "0..1" -- "0..1" RegistroIngreso : origina máx. 1
+  RegistroIngreso "1" *-- "0..1" AsignacionParqueadero
+  AsignacionParqueadero "0..*" --> "1" ParqueaderoVisita
+  RegistroIngreso "1" --> "0..*" AuditoriaCheckin : registra
+}
+
+' ==============================================================================
+' MÓDULO GRF · COMUNICACIÓN Y NOTIFICACIONES
+' ==============================================================================
+package "GRF · Comunicación y Notificaciones" as PKG_GRF {
+  ' --- Interfaces y DTOs ---
+  interface IComunicacion <<GRF>> #EEEAFE;line:7656AC {
+    + enviar(solicitud : SolicitudComunicacion) : ResultadoEnvio
+  }
+  interface DespachadorNotificaciones #EEEAFE;line:7656AC {
+    + despachar(aviso : Notificacion, contenido : String) : Boolean
+  }
+  interface RepositorioComunicaciones #EEEAFE;line:7656AC {
+    + registrarUnaVez(registro : RegistroComunicacion) : ResultadoEnvio
+    + pendientes() : List<Notificacion>
+  }
+  interface Comunicacion <<GRF>> #EEEAFE;line:7656AC {
+    + generarContenido() : String
+  }
+  interface AlmacenEvidencia #EEEAFE;line:7656AC {
+    + guardar(archivo : Evidencia) : String
+  }
+  class SolicitudComunicacion <<GRF>> #F5F7FA;line:758CA4 {
+    + claveEvento : String {readOnly}
+    + condominioId : Id {readOnly}
+    + tipo : Tipo {readOnly}
+    + texto : String {readOnly}
+    + destinatarios : Set<Id> {readOnly}
+    + referencia : String [0..1] {readOnly}
+  }
+  class ResultadoEnvio <<GRF>> #F5F7FA;line:758CA4 {
+    + comunicacionId : Id {readOnly}
+    + contenido : String {readOnly}
+    + fecha : Instante {readOnly}
+  }
+
+  ' --- Controladores ---
+  class ComunicacionController <<control>> #ECF3FF;line:3B69AF {
+    + enviar(solicitud : SolicitudComunicacion) : ResultadoEnvio
+    + bandeja() : List<Notificacion>
+    + leer(id : Id)
+    + reportar(texto : String) : Id
+  }
+  class PoliticaAcceso <<control>> #ECF3FF;line:3B69AF {
+    + autorizar(s : SolicitudComunicacion)
+    + autorizarAccion(cod : String, condId : Id)
+    + resolverDestinatarios(s : SolicitudComunicacion) : Set<Id>
+  }
+  class Distribucion <<control>> #ECF3FF;line:3B69AF {
+    + enviar(solicitud : SolicitudComunicacion) : ResultadoEnvio
+    + notificarPendientes()
+    + reintentar(id : Id)
+  }
+  class GestionAnuncios <<control>> #ECF3FF;line:3B69AF {
+    + modificar(id : Id, titulo : String, texto : String)
+    + eliminar(id : Id, confirmado : Boolean)
+  }
+  class GestionReportes <<control>> #ECF3FF;line:3B69AF {
+    + crear(texto : String) : Reporte
+    + adjuntar(id : Id, archivo : Evidencia)
+  }
+
+  ' --- Dominio ---
+  enum Estado #FFF3D8;line:BB8226 {
+    PENDIENTE
+    ENVIADA
+    LEIDA
+    FALLIDA
+  }
+  enum Tipo #FFF3D8;line:BB8226 {
+    RESIDENTES
+    TRABAJADORES
+    GLOBAL
+    ASAMBLEA
+    DIRECTO
+    PAGO
+    CUENTA
+    INMUEBLE
+    RESERVA
+    VISITA
+    EMERGENCIA
+    SIMULACRO
+    SEGURIDAD
+    BIENVENIDA
+  }
+  enum EstadoAnuncio #FFF3D8;line:BB8226 {
+    ACTIVO
+    MODIFICADO
+    ELIMINADO
+  }
+  enum EstadoReporte #FFF3D8;line:BB8226 {
+    ABIERTO
+    CERRADO
+  }
+  class RegistroComunicacion #E6F7F0;line:30846E {
+    - id : Id
+    - condominioId : Id
+    - claveEvento : String {unique}
+    - remitenteId : Id [0..1]
+    - moduloOrigen : ModuloOrigen
+    - contenido : String
+    - fecha : Instante
+    - tipo : Tipo
+  }
+  class Notificacion #E6F7F0;line:30846E {
+    - id : Id
+    - destinatarioId : Id
+    - estado : Estado
+    - enviadaEn : Instante [0..1]
+    - leidaEn : Instante [0..1]
+    + marcarEnviada()
+    + marcarLeida(fecha : Instante)
+    + registrarFallo()
+  }
+  class AnuncioGeneral #E6F7F0;line:30846E {
+    - id : Id
+    - condominioId : Id
+    - titulo : String
+    - texto : String
+    - estado : EstadoAnuncio
+    + modificar(titulo : String, texto : String)
+    + eliminar(confirmado : Boolean)
+  }
+  class Reporte #E6F7F0;line:30846E {
+    - id : Id
+    - autorId : Id
+    - condominioId : Id
+    - texto : String
+    - fecha : Instante
+    - estado : EstadoReporte
+    + adjuntar(evidencia : Evidencia)
+  }
+  class Evidencia #E6F7F0;line:30846E {
+    - id : Id
+    - archivoRef : String
+    - formato : String
+    - tamano : Long
+    + esValida() : Boolean
+  }
+  class MensajeResidente #E6F7F0;line:30846E {
+    - destinatarios : Set<Id>
+    - texto : String
+    + generarContenido() : String
+  }
+  class ComunicadoTrabajador #E6F7F0;line:30846E {
+    - destinatarios : Set<Id>
+    - texto : String
+    + generarContenido() : String
+  }
+  class MensajeGlobal #E6F7F0;line:30846E {
+    - condominioId : Id
+    - texto : String
+    + generarContenido() : String
+  }
+  class MensajeDirecto #E6F7F0;line:30846E {
+    - destinatarioId : Id
+    - texto : String
+    + generarContenido() : String
+  }
+  class AvisoAutomatico #E6F7F0;line:30846E {
+    - referencia : String
+    - texto : String
+    + generarContenido() : String
+  }
+
+  ' Relaciones internas GRF
+  IComunicacion ..> SolicitudComunicacion
+  IComunicacion ..> ResultadoEnvio
+  SolicitudComunicacion ..> Tipo
+  ComunicacionController ..> IComunicacion
+  ComunicacionController ..> GestionAnuncios
+  ComunicacionController ..> GestionReportes
+  Distribucion ..> PoliticaAcceso
+  Distribucion .up.|> IComunicacion
+  Distribucion ..> DespachadorNotificaciones
+  Distribucion ..> RegistroComunicacion
+  Distribucion ..> RepositorioComunicaciones
+  GestionAnuncios ..> PoliticaAcceso
+  GestionAnuncios ..> AnuncioGeneral
+  AnuncioGeneral ..> EstadoAnuncio
+  GestionReportes ..> PoliticaAcceso
+  GestionReportes ..> Reporte
+  GestionReportes ..> AlmacenEvidencia
+  Reporte "1" *-- "0..*" Evidencia
+  Reporte ..> EstadoReporte
+  RegistroComunicacion "1" *-- "1..*" Notificacion
+  RegistroComunicacion "1" --> "1" Comunicacion
+  Notificacion ..> Estado
+  MensajeResidente .up.|> Comunicacion
+  ComunicadoTrabajador .up.|> Comunicacion
+  MensajeGlobal .up.|> Comunicacion
+  MensajeDirecto .up.|> Comunicacion
+  AvisoAutomatico .up.|> Comunicacion
+}
+
+' ==============================================================================
+' INTEGRACIÓN ENTRE MÓDULOS (CONTRATOS Y ASOCIACIONES CRUZADAS)
+' ==============================================================================
+' --- GRB -> GRC, GRF ---
+ControlUsuarios ..> IInmuebles
+ControlUsuarios ..> IComunicacion
+ControlSesion ..> IComunicacion
+
+' --- GRA -> GRB, GRC, GRF ---
+ConsultaHistorial ..> IControlAcceso
+GestorPagos ..> IControlAcceso
+GestorPagos ..> IInmuebles
+GestorAvisos ..> IComunicacion
+UnidadPrivativa "1" -- "0..*" Obligacion
+Residente ..> EstadoCuenta : consulta
+Residente ..> HistorialPagos : consulta
+Residente "1" -- "*" SolicitudPago : registra
+Administrador "1" -- "*" VerificacionPago : decide
+
+' --- GRC -> GRA, GRB, GRF ---
+ControlAgenda ..> IPagosGRA
+ControlAgenda ..> ResultadoCobro
+AgendaInmueble "1" --> "0..*" ResultadoCobro
+ControlAgenda ..> IControlAcceso
+ControlInmuebles ..> IControlAcceso
+AvisosInmueble ..> IComunicacion
+
+' --- GRD -> GRB, GRC, GRF ---
+ControlHorarios ..> IControlAcceso
+ControlReservas ..> IControlAcceso
+AvisosReserva ..> IComunicacion
+Disponibilidad ..> IInmuebles
+Disponibilidad ..> RestriccionFisica
+AreaComun "0..1" --> "1" EspacioComun
+Afectacion "0..*" --> "1" RestriccionFisica
+
+' --- GRE -> GRB, GRC, GRF ---
+PoliticaAccesoGRE ..> IControlAcceso
+PoliticaAccesoGRE ..> IInmuebles
+ControlGarita ..> IContactoVisita
+AvisosVisita ..> IComunicacion
+
+' --- GRF -> GRB ---
+PoliticaAcceso ..> IControlAcceso
+PoliticaAcceso ..> IDirectorio
+Distribucion ..> ICanales
+
+' ==============================================================================
+' DISPOSICIÓN VISUAL DE PAQUETES (2 COLUMNAS x 3 FILAS)
+' ==============================================================================
+PKG_GRB -[hidden]right-> PKG_GRC
+PKG_GRA -[hidden]right-> PKG_GRD
+PKG_GRE -[hidden]right-> PKG_GRF
+PKG_GRB -[hidden]down-> PKG_GRA
+PKG_GRC -[hidden]down-> PKG_GRD
+PKG_GRA -[hidden]down-> PKG_GRE
+PKG_GRD -[hidden]down-> PKG_GRF
+
+legend bottom center
+  <b>Condominio26B (Unificado)</b>   <back:#E6F7F0> Dominio </back>   <back:#ECF3FF> Control </back>   <back:#EEEAFE> Interfaz </back>   <back:#F5F7FA> Datos / DTO </back>   <back:#FFF3D8> Estado </back>   ·   «GR…» identifica al módulo propietario.
+  Todas las entidades e interfaces compartidas se definen una sola vez en su módulo dueño (GRB, GRC, GRA y GRF) y se consumen mediante contratos desacoplados.
+endlegend
+@enduml
