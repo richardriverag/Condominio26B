@@ -1,0 +1,77 @@
+@startuml
+!include <C4/C4_Component>
+
+LAYOUT_TOP_DOWN()
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 14
+skinparam linetype polyline
+skinparam nodesep 42
+skinparam ranksep 62
+skinparam shadowing false
+skinparam LegendBackgroundColor #FFFFFF
+skinparam LegendBorderColor #A6B7C6
+skinparam LegendFontColor #253748
+skinparam LegendFontSize 13
+skinparam packageTitleAlignment left
+hide stereotype
+
+UpdateElementStyle("container", $bgColor="#254E6A", $fontColor="#FFFFFF", $borderColor="#254E6A")
+UpdateElementStyle("component", $bgColor="#DAEEF1", $fontColor="#102F3F", $borderColor="#4F8792")
+AddElementTag("moduloVecino", $bgColor="#F0EDF7", $fontColor="#35294C", $borderColor="#8D7FA5")
+
+title
+  Condominio26B · GRD Reservas de espacios comunes
+  C4 nivel 3 · Diagrama de componentes 
+end title
+
+Container(movil, "Aplicación móvil", "Android · Kotlin · Jetpack Compose", "Residente y administrador consultan y gestionan reservas según sus permisos.")
+
+Container_Boundary(logica, "Lógica de negocio") {
+  Component(horarios, "Gestión de horarios", "Lógica de aplicación", "Habilita espacios existentes como reservables y configura o bloquea sus horarios.")
+  Component(reservas, "Gestión de reservas", "Lógica de aplicación", "Registra, cancela y revisa solicitudes. Gestiona reservas afectadas por restricciones.")
+  Component(disponibilidad, "Disponibilidad", "Lógica de aplicación", "Calcula franjas reservables con horarios, restricciones físicas y reservas aprobadas.")
+  Component(persistencia, "Persistencia de reservas", "Repositorio y adaptador Firestore", "Guarda horarios y reservas. Aprueba en una transacción que comprueba el estado pendiente y evita traslapes.")
+  Component(avisos, "Avisos de reserva", "Lógica de aplicación", "Solicita avisos al residente titular al registrar una solicitud, una decisión, una cancelación o la resolución de una afectación.")
+
+  Component(grb, "GRB · Usuarios y acceso", "IControlAcceso", "Comprueba identidad, residencia y permisos.", $tags="moduloVecino")
+  Component(grc, "GRC · Inmuebles", "IInmuebles", "Mantiene el catálogo, el estado físico y las restricciones de los espacios.", $tags="moduloVecino")
+  Component(grf, "GRF · Comunicación", "IComunicacion", "Entrega al residente los avisos solicitados por el GRD.", $tags="moduloVecino")
+}
+
+ContainerDb(firestore, "Base de datos", "Cloud Firestore", "Almacena los horarios, las reservas y sus decisiones.")
+
+Rel_D(movil, horarios, "Configura espacios y horarios")
+Rel_D(movil, reservas, "Solicita, cancela o revisa reservas")
+Rel_D(movil, disponibilidad, "Consulta franjas reservables")
+
+Rel_D(horarios, grb, "Verifica permisos")
+Rel_D(reservas, grb, "Verifica residencia y permisos")
+Rel_D(horarios, disponibilidad, "Consulta franjas y restricciones")
+Rel_D(reservas, disponibilidad, "Revalida franjas y traslapes")
+Rel_D(disponibilidad, grc, "Consulta espacios y restricciones")
+Rel_D(horarios, persistencia, "Guarda la configuración")
+Rel_D(reservas, persistencia, "Guarda cambios o solicita aprobación")
+Rel_D(disponibilidad, persistencia, "Lee horarios y reservas aprobadas")
+Rel_D(reservas, avisos, "Solicita aviso del cambio registrado")
+Rel_D(avisos, grf, "Solicita entrega\ndel aviso")
+Rel_D(persistencia, firestore, "Lee y guarda datos · Ejecuta transacciones", "SDK de Firestore")
+
+Lay_R(horarios, reservas)
+Lay_R(grb, disponibilidad)
+Lay_R(disponibilidad, avisos)
+Lay_R(grc, persistencia)
+Lay_R(persistencia, grf)
+Lay_D(grf, firestore)
+
+legend bottom
+  | <back:#DAEEF1>  </back> Componente del GRD | <back:#F0EDF7>  </back> Componente de otro módulo | <back:#254E6A>  </back> Contenedor del nivel 2 |
+  Una flecha apunta al elemento que ofrece la operación.
+endlegend
+
+caption
+  Por confirmar con el curso · contenedor de la lógica, tecnología, protocolo móvil y ubicación de GRB, GRC y GRF.
+  Por confirmar con GRC · uso de IConsultaReservasAfectadas cuando una restricción afecta el horario de un espacio.
+end caption
+
+@enduml

@@ -1,0 +1,220 @@
+@startuml GRD_Clases_Por_Modulos
+title GRD / Reservas de espacios comunes · Condominio26B
+top to bottom direction
+hide circle
+hide empty members
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam linetype polyline
+skinparam defaultFontName Segoe UI
+skinparam defaultFontSize 14
+skinparam ArrowColor #526A7B
+skinparam classBorderColor #7791A2
+skinparam packageBorderColor #A9BAC7
+skinparam packageStyle rectangle
+skinparam nodesep 70
+skinparam ranksep 34
+
+' Referencias externas de la lámina 4 del consolidado.
+package "GRB · Usuarios y acceso" #F2EFFA {
+  class Usuario <<GRB>> #E4F4EE {
+    -id : Id {readOnly}
+    -cedula : String {unique}
+    -nombre : String
+    -email : String {unique}
+    -telefono : String
+    -estado : EstadoUsuario
+    +estaActivo() : Boolean
+    +actualizarDatos(nombre : String, tel : String)
+  }
+  interface IControlAcceso <<GRB>> #EDE6FA {
+    +usuarioActual() : Usuario
+    +estaActivo(userId : Id) : Boolean
+    +tienePermiso(userId : Id, cod : String, condId : Id) : Boolean
+    +esAdminDeCondominio(userId : Id, condId : Id) : Boolean
+    +esResidenteDeUnidad(userId : Id, unidadId : Id) : Boolean
+    +esResidenteDeCondominio(userId : Id, condId : Id) : Boolean
+  }
+  IControlAcceso .left.> Usuario
+}
+
+package "GRF · Comunicación" #F2EFFA {
+  interface IComunicacion <<GRF>> #EDE6FA {
+    +enviar(solicitud : SolicitudComunicacion) : ResultadoEnvio
+  }
+  class SolicitudComunicacion <<GRF>> #F3F6F9 {
+    +claveEvento : String {readOnly}
+    +condominioId : Id {readOnly}
+    +tipo : Tipo {readOnly}
+    +texto : String {readOnly}
+    +destinatarios : Set<Id> {readOnly}
+    +referencia : String [0..1] {readOnly}
+  }
+  IComunicacion .right.> SolicitudComunicacion
+}
+
+package "GRD · Reservas de espacios comunes" #F4F8FC {
+  class ControlHorarios <<control>> #E8F0FC {
+    +habilitarEspacio(espacioId : Id)
+    +configurar(espacioId : Id, horario : HorarioReservable)
+    +inhabilitarHorario(id : Id)
+  }
+  class ControlReservas <<control>> #E8F0FC {
+    +solicitar(espacioId : Id, lapso : Intervalo) : Reserva
+    +cancelar(id : Id, motivo : String)
+    +revisar(id : Id, decision : RevisionSolicitud)
+    +detectarAfectadas(r : RestriccionFisica)
+    +resolverAfectacion(id : Id, accion : String)
+  }
+  class AvisosReserva <<control>> #E8F0FC {
+    +solicitarAviso(reserva : Reserva, evento : String)
+    +claveEvento(reservaId : Id, cambioId : Id) : String
+  }
+  class Disponibilidad <<control>> #E8F0FC {
+    +consultar(id : Id, lapso : Intervalo) : List<FranjaDisponibilidad>
+    +estaLibre(id : Id, lapso : Intervalo) : Boolean
+    +afectadas(r : RestriccionFisica) : List<Reserva>
+  }
+
+  interface IRepositorioReservas #EDE6FA {
+    +aprobarSiDisponible(id : Id, revision : RevisionSolicitud) : Boolean
+    +aprobadas(espacioId : Id, lapso : Intervalo) : List<Reserva>
+    +guardar(reserva : Reserva)
+  }
+
+  ControlHorarios -[hidden]right- ControlReservas
+  ControlReservas .right.> AvisosReserva
+  ControlHorarios ..> Disponibilidad
+  ControlReservas ..> Disponibilidad
+  ControlReservas ..> IRepositorioReservas
+
+  class AreaComun #E4F4EE {
+    -espacioId : Id {unique}
+    -habilitada : Boolean
+    +habilitar()
+    +deshabilitar()
+  }
+  class HorarioReservable #E4F4EE {
+    -id : Id
+    -lapso : Intervalo
+    -recurrencia : String [0..1]
+    -estado : EstadoHorario
+    +habilitar()
+    +bloquear()
+  }
+  class Reserva #E4F4EE {
+    -id : Id
+    -titularId : Id
+    -creadaEn : Instante
+    -lapso : Intervalo
+    -estado : EstadoReserva
+    +aprobar()
+    +rechazar(motivo : String)
+    +cancelar(motivo : String)
+    +esTitular(id : Id) : Boolean
+  }
+  class RevisionSolicitud #E4F4EE {
+    -administradorId : Id
+    -fecha : Instante
+    -aprobada : Boolean
+    -motivo : String [0..1]
+  }
+  class PoliticaCancelacion #E4F4EE {
+    -estadosPermitidos : Set<EstadoReserva>
+    -plazoMinimo : Duracion
+    +permite(r : Reserva, ahora : Instante) : Boolean
+  }
+  class Afectacion #E4F4EE {
+    -reservaId : Id
+    -restriccionId : Id
+    -detectadaEn : Instante
+    -accion : String [0..1]
+    +registrarDecision(adminId : Id, accion : String)
+  }
+  class FranjaDisponibilidad <<datos>> #F3F6F9 {
+    +espacioId : Id
+    +lapso : Intervalo
+    +estado : EstadoFranja
+    +motivo : String [0..1]
+  }
+  enum EstadoReserva #FFF3D7 {
+    PENDIENTE
+    APROBADA
+    RECHAZADA
+    CANCELADA
+  }
+  enum EstadoFranja #FFF3D7 {
+    DISPONIBLE
+    OCUPADA
+    BLOQUEADA
+  }
+
+  AreaComun "1" *-right- "0..*" HorarioReservable
+  HorarioReservable "1" -right- "0..*" Reserva
+  Reserva "1" *-right- "0..1" RevisionSolicitud
+  Reserva "1" -- "0..*" Afectacion
+  Reserva ..> EstadoReserva
+  PoliticaCancelacion ..> Reserva
+  FranjaDisponibilidad .right.> EstadoFranja
+}
+
+package "GRC · Inmuebles" #F2EFFA {
+  interface IInmuebles <<GRC>> #EDE6FA {
+    +condominioActivo(id : Id) : Boolean
+    +unidadActiva(unidadId : Id, condId : Id) : Boolean
+    +espacio(id : Id) : EspacioComun
+    +restricciones(id : Id, lapso : Intervalo) : List<RestriccionFisica>
+  }
+  class EspacioComun <<GRC>> #E4F4EE {
+    -tipo : TipoEspacio
+    -aforoMaximo : int
+    -normasUso : String
+    +admiteUso() : Boolean
+  }
+  abstract class Inmueble <<GRC>> #E4F4EE {
+    -id : Id
+    -condominioId : Id
+    -codigo : String
+    -superficieM2 : Decimal
+    -estadoFisico : EstadoFisico
+    +cambiarEstado(nuevo : EstadoFisico)
+  }
+  class RestriccionFisica <<GRC>> #E4F4EE {
+    -id : Id
+    -inmuebleId : Id
+    -lapso : Intervalo
+    -motivo : String
+    +afecta(lapso : Intervalo) : Boolean
+  }
+  class Intervalo <<GRC>> #E4F4EE {
+    -inicio : Instante
+    -fin : Instante
+    +seTraslapa(otro : Intervalo) : Boolean
+  }
+  IInmuebles ..> EspacioComun
+  EspacioComun --|> Inmueble
+  RestriccionFisica "1" *-right- "1" Intervalo
+}
+
+ControlHorarios .up.> IControlAcceso
+ControlReservas .up.> IControlAcceso
+AvisosReserva .up.> IComunicacion
+AvisosReserva ..> Reserva
+ControlHorarios ..> AreaComun
+ControlHorarios ..> HorarioReservable
+ControlReservas ..> Reserva
+ControlReservas ..> PoliticaCancelacion
+Disponibilidad ..> HorarioReservable
+Disponibilidad ..> FranjaDisponibilidad
+Disponibilidad ..> IInmuebles
+Disponibilidad ..> RestriccionFisica
+AreaComun "0..1" --> "1" EspacioComun
+Afectacion "0..*" --> "1" RestriccionFisica
+
+legend bottom
+  **GRD**   <back:#E4F4EE>Dominio</back>   <back:#E8F0FC>Control</back>   <back:#EDE6FA>Interfaz</back>   <back:#F3F6F9>Datos</back>   <back:#FFF3D7>Estado</back>   · «GR…» identifica al grupo responsable.
+  GRC define el espacio físico. AreaComun guarda su configuración reservable. El titular solicita y el administrador revisa.
+  Comprobar restricciones y traslapes al solicitar y al aprobar. La aprobación debe impedir dos reservas incompatibles incluso si son simultáneas.
+  Quedan por acordar el cobro, el bloqueo temporal, los plazos, las franjas restringidas y las acciones ante una afectación.
+endlegend
+@enduml
