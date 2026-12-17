@@ -1,0 +1,55 @@
+@startuml GRC_03_componentes
+!pragma layout smetana
+!include <C4/C4_Component>
+
+LAYOUT_WITH_LEGEND()
+
+title Condominio26B · GRC · Gestión de Inmuebles (C4 · Nivel 3 — Componentes)
+
+Person(admin, "Administrador / Directiva", "Administra condominios, edificios, unidades, propiedad, estados físicos, incidencias y reportes.")
+Person(propietario, "Propietario / Residente", "Consulta catálogo, ficha, servicios y normas; agenda unidades privativas.")
+
+Container_Boundary(grc_mod, "Módulo GRC — Aplicación Móvil Android [Kotlin · Jetpack Compose · MVC]") {
+    Component(vista_inm, "VistaInmueblesScreen", "Jetpack Compose · Vista MVC", "Catálogo, edificios, unidades (2–3 dorm.), ficha, servicios, normas, propiedad, incidencias y reportes.")
+    Component(vista_ag, "VistaAgendaUnidadScreen", "Jetpack Compose · Vista MVC", "Permite agendar, reprogramar o cancelar unidades privativas.")
+
+    Component(ctrl_inm, "ControlInmuebles", "Kotlin · Controlador MVC", "Centraliza registro físico, titularidad, cambios de estado administrativos, incidencias y reportes.")
+    Component(ctrl_ag, "ControlAgenda", "Kotlin · Controlador MVC", "Valida unidad privativa, restricciones y traslapes; coordina cobros y cambios de agenda.")
+    Component(avisos, "AvisosInmueble", "Kotlin · Controlador MVC", "Prepara y solicita avisos por reparaciones, eventos fortuitos y cambios/recordatorios de agenda.")
+
+    Component(consulta, "ConsultaFisica", "Kotlin · Implementa IInmuebles", "Expone IConsultaInmuebles, ICatalogoEspacios e IRestriccionesFisicas a otros módulos.")
+    Component(repo, "RepositorioInmueblesFirestore", "Kotlin · Implementa IRepositorioInmuebles", "Lecturas y escrituras transaccionales de inmuebles, propiedad, restricciones, agendas e historial.")
+}
+
+ContainerDb(firestore, "Cloud Firestore", "Base de Datos NoSQL", "Persistencia de condominios, edificios, inmuebles, propiedad, restricciones, agendas e historial.")
+
+System_Ext(grb, "Módulo GRB · Usuarios y acceso", "Provee IControlAcceso e IDirectorioUsuarios.")
+System_Ext(gra, "Módulo GRA · Pagos y finanzas", "Provee IPagosGRA para cobros de agendas con tarifa.")
+System_Ext(grf, "Módulo GRF · Comunicación", "Provee IComunicacion para envío y seguimiento de avisos.")
+System_Ext(grd, "Módulo GRD · Reservas", "Consume espacios, estado físico y restricciones para disponibilidad.")
+System_Ext(gre, "Módulo GRE · Check-in", "Verifica existencia y habilitación de la unidad destino.")
+
+Rel(admin, vista_inm, "Administra inmuebles, estados e incidencias", "UI")
+Rel(propietario, vista_inm, "Consulta catálogo, ficha, servicios y normas", "UI")
+Rel(propietario, vista_ag, "Agenda, reprograma o cancela unidad", "UI")
+
+Rel(vista_inm, ctrl_inm, "Acciones de catálogo, propiedad y gestión física")
+Rel(vista_ag, ctrl_ag, "Acciones de agenda de unidad privativa")
+
+Rel(ctrl_inm, grb, "Valida permisos y titulares", "IControlAcceso / IDirectorioUsuarios")
+Rel(ctrl_ag, grb, "Valida usuario activo y residencia", "IControlAcceso")
+Rel(ctrl_ag, gra, "Solicita y consulta cobros si hay tarifa", "IPagosGRA")
+
+Rel(ctrl_inm, avisos, "Notifica cambios de estado e incidencias")
+Rel(ctrl_ag, avisos, "Notifica cambios o recordatorios de agenda")
+Rel(avisos, grf, "Envía SolicitudComunicacion con claveEvento", "IComunicacion")
+
+Rel(grd, consulta, "Espacios y restricciones", "IInmuebles")
+Rel(gre, consulta, "Unidad existente y habilitada", "IInmuebles")
+
+Rel(ctrl_inm, repo, "Catálogo, propiedad, incidencias e historial", "IRepositorioInmuebles")
+Rel(ctrl_ag, repo, "Restricciones, agenda sin traslape y cobro único", "IRepositorioInmuebles")
+Rel(consulta, repo, "Consulta estado físico y restricciones", "IRepositorioInmuebles")
+Rel(repo, firestore, "Lee y escribe documentos en transacción", "Firebase SDK")
+
+@enduml
