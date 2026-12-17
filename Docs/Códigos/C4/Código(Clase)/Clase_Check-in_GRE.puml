@@ -1,4 +1,4 @@
-@startuml
+@startuml "Condominio26B Módulo GRE Diagrama de Código: ControlGarita"
 title Condominio26B · Módulo GRE · Diagrama de Código: ControlGarita (C4 · Nivel 4)
 
 top to bottom direction
