@@ -1,418 +1,331 @@
-@startuml GRF_Clase_Comunicacion
-scale max 4000 width
+@startuml
+' Condominio26B | Revisión sobre main 5f93c99 | Archivo autónomo, UTF-8.
+' Los estereotipos GRA-GRF identifican al módulo que define el tipo.
+' Id = String. Instante = fecha y hora. Dinero = importe decimal y moneda.
+top to bottom direction
 hide empty members
-skinparam linetype ortho
-skinparam defaultFontSize 12
-skinparam classFontSize 12
-skinparam backgroundColor #FFFFFF
-skinparam DiagramMargin 40
-skinparam PackagePadding 20
-skinparam padding 6
-skinparam classAttributeIconSize 0
-skinparam roundcorner 6
+hide circle
 skinparam shadowing false
-skinparam nodesep 35
-skinparam ranksep 55
+skinparam classAttributeIconSize 0
+skinparam roundcorner 7
+skinparam linetype polyline
+skinparam nodesep 34
+skinparam ranksep 48
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 13
+skinparam classFontSize 15
+skinparam classFontStyle bold
+skinparam classFontColor #12324A
+skinparam classAttributeFontColor #1F3B4A
+skinparam classAttributeFontSize 13
+skinparam stereotypeFontSize 11
+skinparam stereotypeFontColor #476681
+skinparam ArrowColor #47657B
+skinparam ArrowFontColor #314D5E
+skinparam ArrowFontSize 12
+skinparam ArrowThickness 1.15
+skinparam TitleFontSize 23
+skinparam TitleFontColor #133952
+skinparam legendBackgroundColor #F4F8FB
+skinparam legendBorderColor #C4D4DF
+skinparam legendFontSize 13
+skinparam legendFontColor #294658
+skinparam padding 1
+skinparam svgLinkTarget _blank
+skinparam dpi 150
+title GRF   /   Comunicación y notificaciones     ·     Condominio26B
 
-skinparam package {
-    BorderColor #7F8C8D
-    FontStyle bold
-    FontSize 13
-    Margin 16
+' Fila 1
+class Usuario <<GRB>> #E6F7F0;line:30846E {
+  - id : Id {readOnly}
+  - cedula : String {unique}
+  - nombre : String
+  - email : String {unique}
+  - telefono : String
+  - estado : EstadoUsuario
+  + estaActivo() : Boolean
+  + actualizarDatos(nombre : String, tel : String)
 }
 
-skinparam class {
-    BackgroundColor #FFFFFF
-    BorderColor #5D6D7E
-    ArrowColor #34495E
-    HeaderBackgroundColor #F8F9F9
-    FontSize 11
+interface IControlAcceso <<GRB>> #EEEAFE;line:7656AC {
+  + usuarioActual() : Usuario
+  + estaActivo(userId : Id) : Boolean
+  + tienePermiso(userId : Id, cod : String, condId : Id) : Boolean
+  + esAdminDeCondominio(userId : Id, condId : Id) : Boolean
+  + esResidenteDeUnidad(userId : Id, unidadId : Id) : Boolean
+  + esResidenteDeCondominio(userId : Id, condId : Id) : Boolean
 }
 
-skinparam enum {
-    BackgroundColor #FFFFFF
-    BorderColor #5D6D7E
-    HeaderBackgroundColor #F2F4F4
-    FontSize 11
+interface IDirectorio <<GRB>> #EEEAFE;line:7656AC {
+  + activos(condId : Id) : Set<Id>
+  + residentes(condId : Id) : Set<Id>
+  + trabajadores(condId : Id) : Set<Id>
+  + guardias(condId : Id) : Set<Id>
+  + residentesDeUnidad(unidadId : Id) : Set<Id>
 }
 
-title
-  <size:20><b>Condominio26B · Módulo de Comunicación</b></size>
-end title
-header
-  <size:12>Diagrama de clases UML · Grupo F</size>
-endheader
-
-' ==========================================
-' CAPA 1: PRESENTACIÓN / ENTRADA (ARRIBA)
-' ==========================================
-package "Entrada · MVC" {
-  class ComunicacionController {
-    - vista: VistaComunicacion
-    - mensajes: ServicioComunicacion
-    - anuncios: GestionAnuncios
-    - casos: GestionReportes
-    --
-    + actualizar(): Unit
-    + enviar(s: SolicitudComunicacion): ResultadoEnvio
-    + enviados(): List<ResultadoEnvio>
-    + leer(id: String): Unit
-    + reportar(texto: String, adjuntos: List<Evidencia>): String
-    + modificar(id: String, titulo: String, texto: String): Unit
-    + eliminar(id: String, confirmado: Boolean): Unit
-  }
-
-  interface VistaComunicacion {
-    + mostrar(entradas: List<EntradaBandeja>,\n anuncios: List<AnuncioGeneral>, reportes: List<Reporte>): Unit
-  }
-
-  class EntradaBandeja <<DTO>> {
-    + id: String {readOnly}
-    + fecha: Instant {readOnly}
-    + contenido: String {readOnly}
-  }
-
-  ComunicacionController .right.> VistaComunicacion
-  VistaComunicacion .down.> EntradaBandeja
+interface ICanales <<GRB>> #EEEAFE;line:7656AC {
+  + canalesDe(id : Id) : Set<Canal>
+  + enSilencio(id : Id, momento : Instante) : Boolean
+  + destino(id : Id, canal : Canal) : String
 }
 
-' ==========================================
-' CAPA 2: CONTRATOS Y APLICACIÓN (CENTRO)
-' ==========================================
-package "Contratos públicos" {
-  interface IComunicacion {
-    + enviar(solicitud: SolicitudComunicacion): ResultadoEnvio
-  }
-
-  class SolicitudComunicacion <<DTO>> {
-    + claveEvento: String {readOnly}
-    + tipo: Tipo {readOnly}
-    + texto: String {readOnly}
-    + destinatarios: Set<String> {readOnly}
-    + referencia: String {readOnly}
-  }
-
-  class ResultadoEnvio <<DTO>> {
-    + comunicacionId: String {readOnly}
-    + contenido: String {readOnly}
-    + fecha: Instant {readOnly}
-  }
-
-  enum Tipo {
-    RESIDENTES
-    TRABAJADORES
-    GLOBAL
-    DIRECTO
-    PAGO
-    CUENTA
-    INMUEBLE
-    RESERVA
-    VISITA
-    EMERGENCIA
-    SIMULACRO
-  }
-
-  IComunicacion .down.> SolicitudComunicacion
-  IComunicacion .down.> ResultadoEnvio
-  SolicitudComunicacion .down.> Tipo
+interface DespachadorNotificaciones #EEEAFE;line:7656AC {
+  + despachar(aviso : Notificacion, contenido : String) : Boolean
 }
 
-package "Servicios de aplicación" #F4ECF7 {
-  class ServicioComunicacion {
-    - contexto: Contexto
-    - directorio: DirectorioGRB
-    - repo: RepositorioComunicaciones
-    - canal: DespachadorNotificaciones
-    --
-    + enviar(solicitud: SolicitudComunicacion): ResultadoEnvio
-    + bandeja(): List<EntradaBandeja>
-    + enviados(): List<ResultadoEnvio>
-    + leer(id: String): Unit
-    --
-    - usuarioActivo(): String
-    - autorizar(s: SolicitudComunicacion): Unit
-    - resolver(s: SolicitudComunicacion): Set<String>
-  }
-
-  class GestionAnuncios {
-    - acceso: PoliticaAcceso
-    - repo: RepositorioTablon
-    --
-    + anuncios(): List<AnuncioGeneral>
-    + modificar(id: String, titulo: String, contenido: String): Unit
-    + eliminar(id: String, confirmado: Boolean): Unit
-  }
-
-  class GestionReportes {
-    - acceso: PoliticaAcceso
-    - repo: RepositorioTablon
-    - almacen: AlmacenEvidencia
-    --
-    + crearReporte(descripcion: String, archivos: List<Evidencia>): String
-    + reportes(): List<Reporte>
-  }
-
-  class PoliticaAcceso {
-    - contexto: Contexto
-    - directorio: DirectorioGRB
-    --
-    + actor(admin: Boolean): String
-    + esAdmin(usuario: String): Boolean
-  }
-
-  class Contexto {
-    + condominio: String {readOnly}
-    + origen: ModuloOrigen {readOnly}
-    + usuario: String? {readOnly}
-  }
-
-  enum ModuloOrigen {
-    GRA
-    GRB
-    GRC
-    GRD
-    GRE
-    GRF
-  }
-
-  interface DirectorioGRB <<puerto>> {
-    + activos(condominio: String): Set<String>
-    + residentes(condominio: String): Set<String>
-    + trabajadores(condominio: String): Set<String>
-    + administrador(condominio: String, usuario: String): Boolean
-  }
-
-  class AdaptadorUsuariosGRB <<propuesto>> {
-    - controlAcceso: IControlAcceso
-    - usuarios: ServicioGestionUsuarios
-    --
-    + activos(condominio: String): Set<String>
-    + residentes(condominio: String): Set<String>
-    + trabajadores(condominio: String): Set<String>
-    + administrador(condominio: String, usuario: String): Boolean
-  }
-
-  GestionAnuncios -down-> PoliticaAcceso
-  GestionReportes -down-> PoliticaAcceso
-  PoliticaAcceso -down-> Contexto
-  PoliticaAcceso -right.> DirectorioGRB
-  ServicioComunicacion -down-> Contexto
-  ServicioComunicacion -right.> DirectorioGRB
-  Contexto -down.> ModuloOrigen
-  AdaptadorUsuariosGRB .up.|> DirectorioGRB
+enum Estado #FFF3D8;line:BB8226 {
+  PENDIENTE
+  ENVIADA
+  LEIDA
+  FALLIDA
 }
 
-package "Comunicaciones · CU01–04 y CU08" #E8F8F5 {
-  interface Comunicacion {
-    + generarContenido(): String
-  }
-
-  class MensajeResidente {
-    - texto: String
-    - destinatarios: Set<String>
-    + generarContenido(): String
-  }
-
-  class ComunicadoTrabajador {
-    - texto: String
-    - destinatarios: Set<String>
-    + generarContenido(): String
-  }
-
-  class MensajeGlobal {
-    - texto: String
-    + generarContenido(): String
-  }
-
-  class MensajeDirecto {
-    - texto: String
-    - destinatario: String
-    + generarContenido(): String
-  }
-
-  class AvisoAutomatico <<interno>> {
-    - texto: String
-    + generarContenido(): String
-  }
-
-  Comunicacion <|.down. MensajeResidente
-  Comunicacion <|.down. ComunicadoTrabajador
-  Comunicacion <|.down. MensajeGlobal
-  Comunicacion <|.down. MensajeDirecto
-  Comunicacion <|.down. AvisoAutomatico
+' Fila 2
+class ComunicacionController <<control>> #ECF3FF;line:3B69AF {
+  + enviar(solicitud : SolicitudComunicacion) : ResultadoEnvio
+  + bandeja() : List<Notificacion>
+  + leer(id : Id)
+  + reportar(texto : String) : Id
 }
 
-' ==========================================
-' CAPA 3: DOMINIO E INFRAESTRUCTURA (ABAJO)
-' ==========================================
-package "Registros del dominio" {
-  class RegistroComunicacion {
-    + id: String {readOnly}
-    + fecha: Instant {readOnly}
-  }
-
-  class Notificacion {
-    + id: String {readOnly}
-    + destinatario: String {readOnly}
-    + estado: Estado {readOnly}
-    + intentos: Int {readOnly}
-    + enviadaEn: Instant? {readOnly}
-    + leidaEn: Instant? {readOnly}
-    --
-    + marcarEnviada(fecha: Instant): Notificacion
-    + marcarLeida(fecha: Instant): Notificacion
-    + registrarFallo(): Notificacion
-  }
-
-  class AnuncioGeneral {
-    + id: String {readOnly}
-    + condominio: String {readOnly}
-    + titulo: String {readOnly}
-    + contenido: String {readOnly}
-    + actor: String {readOnly}
-    + estado: EstadoAnuncio {readOnly}
-    + fecha: Instant {readOnly}
-    --
-    + modificar(titulo: String, contenido: String,\n actor: String, fecha: Instant): AnuncioGeneral
-    + eliminar(actor: String, fecha: Instant): AnuncioGeneral
-  }
-
-  class Reporte {
-    + id: String {readOnly}
-    + condominio: String {readOnly}
-    + autor: String {readOnly}
-    + descripcion: String {readOnly}
-    + creadoEn: Instant {readOnly}
-    + estado: EstadoReporte {readOnly}
-    --
-    + adjuntarEvidencia(archivo: Evidencia): Reporte
-  }
-
-  class Evidencia {
-    + referencia: String {readOnly}
-    + tipo: String {readOnly}
-    + bytes: Long {readOnly}
-  }
-
-  enum Estado {
-    PENDIENTE
-    ENVIADA
-    LEIDA
-    FALLIDA
-  }
-
-  enum EstadoReporte {
-    ABIERTO
-    EN_REVISION
-    CERRADO
-  }
-
-  enum EstadoAnuncio {
-    ACTIVO
-    MODIFICADO
-    ELIMINADO
-  }
-
-  RegistroComunicacion "1" *-down- "1..*" Notificacion : avisos
-  Notificacion .down.> Estado
-  AnuncioGeneral .down.> EstadoAnuncio
-  Reporte .down.> EstadoReporte
-  Reporte "1" o-down- "0..*" Evidencia : evidencias
+class PoliticaAcceso <<control>> #ECF3FF;line:3B69AF {
+  + autorizar(s : SolicitudComunicacion)
+  + autorizarAccion(cod : String, condId : Id)
+  + resolverDestinatarios(s : SolicitudComunicacion) : Set<Id>
 }
 
-package "Puertos y adaptadores propuestos" {
-  interface RepositorioComunicaciones {
-    + registrar(contexto: Contexto, solicitud: SolicitudComunicacion,\n crear: () -> RegistroComunicacion): RegistroComunicacion
-    + listar(condominio: String): List<RegistroComunicacion>
-    + actualizar(id: String, cambio: (RegistroComunicacion)\n -> RegistroComunicacion): RegistroComunicacion
-  }
-
-  interface RepositorioTablon {
-    + agregar(version: AnuncioGeneral,\n anterior: AnuncioGeneral?): Unit
-    + vigentes(c: String): List<AnuncioGeneral>
-    + guardar(reporte: Reporte): Unit
-    + reportes(c: String): List<Reporte>
-  }
-
-  interface DespachadorNotificaciones {
-    + despachar(aviso: Notificacion, contenido: String): Boolean
-  }
-
-  interface AlmacenEvidencia {
-    + guardar(contexto: Contexto, archivos: List<Evidencia>): List<Evidencia>
-  }
-
-  class RepositorioComunicacionesFirebase <<propuesto>> {
-    - firestore: FirebaseFirestore
-    --
-    + registrar(contexto: Contexto, solicitud: SolicitudComunicacion,\n crear: () -> RegistroComunicacion): RegistroComunicacion
-    + listar(condominio: String): List<RegistroComunicacion>
-    + actualizar(id: String, cambio: (RegistroComunicacion)\n -> RegistroComunicacion): RegistroComunicacion
-  }
-
-  class RepositorioTablonFirebase <<propuesto>> {
-    - firestore: FirebaseFirestore
-    --
-    + agregar(version: AnuncioGeneral,\n anterior: AnuncioGeneral?): Unit
-    + vigentes(c: String): List<AnuncioGeneral>
-    + guardar(reporte: Reporte): Unit
-    + reportes(c: String): List<Reporte>
-  }
-
-  class AdaptadorNotificacionesFirebase <<propuesto>> {
-    - funciones: FirebaseFunctions
-    --
-    + despachar(aviso: Notificacion, contenido: String): Boolean
-  }
-
-  class AlmacenEvidenciaFirebase <<propuesto>> {
-    - storage: FirebaseStorage
-    --
-    + guardar(contexto: Contexto, archivos: List<Evidencia>): List<Evidencia>
-  }
-
-  RepositorioComunicacionesFirebase .up.|> RepositorioComunicaciones
-  RepositorioTablonFirebase .up.|> RepositorioTablon
-  AdaptadorNotificacionesFirebase .up.|> DespachadorNotificaciones
-  AlmacenEvidenciaFirebase .up.|> AlmacenEvidencia
+interface IComunicacion <<GRF>> #EEEAFE;line:7656AC {
+  + enviar(solicitud : SolicitudComunicacion) : ResultadoEnvio
 }
 
-' ==========================================
-' RELACIONES ENTRE PAQUETES (DIRECCIONADAS)
-' ==========================================
+class Distribucion <<control>> #ECF3FF;line:3B69AF {
+  + enviar(solicitud : SolicitudComunicacion) : ResultadoEnvio
+  + notificarPendientes()
+  + reintentar(id : Id)
+}
 
-' Entrada -> Servicios
-ComunicacionController -down-> ServicioComunicacion
-ComunicacionController -down-> GestionAnuncios
-ComunicacionController -down-> GestionReportes
-ServicioComunicacion .up.> EntradaBandeja
-EntradaBandeja -down-> "1" Notificacion : aviso
+class RegistroComunicacion #E6F7F0;line:30846E {
+  - id : Id
+  - condominioId : Id
+  - claveEvento : String {unique}
+  - remitenteId : Id [0..1]
+  - moduloOrigen : ModuloOrigen
+  - contenido : String
+  - fecha : Instante
+  - tipo : Tipo
+}
 
-' Servicios <-> Contratos y Estrategias
-ServicioComunicacion .left.|> IComunicacion
-ServicioComunicacion .right.> Comunicacion
-ResultadoEnvio -down-> "1..*" Notificacion : resultados
+class Notificacion #E6F7F0;line:30846E {
+  - id : Id
+  - destinatarioId : Id
+  - estado : Estado
+  - enviadaEn : Instante [0..1]
+  - leidaEn : Instante [0..1]
+  + marcarEnviada()
+  + marcarLeida(fecha : Instante)
+  + registrarFallo()
+}
 
-' Servicios -> Infraestructura (Puertos)
-ServicioComunicacion .down.> RepositorioComunicaciones
-ServicioComunicacion .down.> DespachadorNotificaciones
-GestionAnuncios .down.> RepositorioTablon
-GestionReportes .down.> RepositorioTablon
-GestionReportes .down.> AlmacenEvidencia
+' Fila 3
+class GestionAnuncios <<control>> #ECF3FF;line:3B69AF {
+  + modificar(id : Id, titulo : String, texto : String)
+  + eliminar(id : Id, confirmado : Boolean)
+}
 
-' Infraestructura <-> Dominio
-RepositorioComunicaciones .left.> RegistroComunicacion
-RepositorioTablon .left.> AnuncioGeneral
-RepositorioTablon .left.> Reporte
+class GestionReportes <<control>> #ECF3FF;line:3B69AF {
+  + crear(texto : String) : Reporte
+  + adjuntar(id : Id, archivo : Evidencia)
+}
 
-' Dominio -> Contexto y Contratos
-RegistroComunicacion "0..*" -up-> "1" Contexto : contexto
-RegistroComunicacion "1" -up-> "1" SolicitudComunicacion : solicitud
+class SolicitudComunicacion <<GRF>> #F5F7FA;line:758CA4 {
+  + claveEvento : String {readOnly}
+  + condominioId : Id {readOnly}
+  + tipo : Tipo {readOnly}
+  + texto : String {readOnly}
+  + destinatarios : Set<Id> {readOnly}
+  + referencia : String [0..1] {readOnly}
+}
 
-legend bottom
-  Los atributos asociados por una flecha representan la misma referencia. Los roles nombrados en las líneas son propiedades.
-  Las operaciones de Notificacion, AnuncioGeneral y Reporte devuelven una nueva versión del objeto.
-  {readOnly} = propiedad de solo lectura. El signo - indica un atributo privado.
-  <<propuesto>> = adaptador pendiente de acuerdo e implementación.
+class ResultadoEnvio <<GRF>> #F5F7FA;line:758CA4 {
+  + comunicacionId : Id {readOnly}
+  + contenido : String {readOnly}
+  + fecha : Instante {readOnly}
+}
+
+interface RepositorioComunicaciones #EEEAFE;line:7656AC {
+  + registrarUnaVez(registro : RegistroComunicacion) : ResultadoEnvio
+  + pendientes() : List<Notificacion>
+}
+
+interface Comunicacion <<GRF>> #EEEAFE;line:7656AC {
+  + generarContenido() : String
+}
+
+' Fila 4
+class AnuncioGeneral #E6F7F0;line:30846E {
+  - id : Id
+  - condominioId : Id
+  - titulo : String
+  - texto : String
+  - estado : EstadoAnuncio
+  + modificar(titulo : String, texto : String)
+  + eliminar(confirmado : Boolean)
+}
+
+class Reporte #E6F7F0;line:30846E {
+  - id : Id
+  - autorId : Id
+  - condominioId : Id
+  - texto : String
+  - fecha : Instante
+  - estado : EstadoReporte
+  + adjuntar(evidencia : Evidencia)
+}
+
+enum Tipo #FFF3D8;line:BB8226 {
+  RESIDENTES
+  TRABAJADORES
+  GLOBAL
+  ASAMBLEA
+  DIRECTO
+  PAGO
+  CUENTA
+  INMUEBLE
+  RESERVA
+  VISITA
+  EMERGENCIA
+  SIMULACRO
+  SEGURIDAD
+  BIENVENIDA
+}
+
+class MensajeResidente #E6F7F0;line:30846E {
+  - destinatarios : Set<Id>
+  - texto : String
+  + generarContenido() : String
+}
+
+class ComunicadoTrabajador #E6F7F0;line:30846E {
+  - destinatarios : Set<Id>
+  - texto : String
+  + generarContenido() : String
+}
+
+class MensajeGlobal #E6F7F0;line:30846E {
+  - condominioId : Id
+  - texto : String
+  + generarContenido() : String
+}
+
+' Fila 5
+enum EstadoAnuncio #FFF3D8;line:BB8226 {
+  ACTIVO
+  MODIFICADO
+  ELIMINADO
+}
+
+enum EstadoReporte #FFF3D8;line:BB8226 {
+  ABIERTO
+  CERRADO
+}
+
+class Evidencia #E6F7F0;line:30846E {
+  - id : Id
+  - archivoRef : String
+  - formato : String
+  - tamano : Long
+  + esValida() : Boolean
+}
+
+interface AlmacenEvidencia #EEEAFE;line:7656AC {
+  + guardar(archivo : Evidencia) : String
+}
+
+class MensajeDirecto #E6F7F0;line:30846E {
+  - destinatarioId : Id
+  - texto : String
+  + generarContenido() : String
+}
+
+class AvisoAutomatico #E6F7F0;line:30846E {
+  - referencia : String
+  - texto : String
+  + generarContenido() : String
+}
+
+' Relaciones del modelo
+IControlAcceso .left.> Usuario
+IComunicacion ..> SolicitudComunicacion
+ComunicacionController .right.> IComunicacion
+ComunicacionController ..> GestionAnuncios
+ComunicacionController ..> GestionReportes
+PoliticaAcceso .up.> IControlAcceso
+PoliticaAcceso .up.> IDirectorio
+Distribucion .left.> PoliticaAcceso
+Distribucion .left.|> IComunicacion
+Distribucion .up.> ICanales
+Distribucion .up.> DespachadorNotificaciones
+Distribucion .right.> RegistroComunicacion
+Distribucion ..> RepositorioComunicaciones
+IComunicacion ..> ResultadoEnvio
+SolicitudComunicacion ..> Tipo
+RegistroComunicacion "1" *-right- "1..*" Notificacion
+RegistroComunicacion "1" --> "1" Comunicacion
+Notificacion .up.> Estado
+MensajeResidente .up.|> Comunicacion
+ComunicadoTrabajador .up.|> Comunicacion
+MensajeGlobal .up.|> Comunicacion
+MensajeDirecto .up.|> Comunicacion
+AvisoAutomatico .up.|> Comunicacion
+GestionAnuncios ..> AnuncioGeneral
+GestionAnuncios .up.> PoliticaAcceso
+GestionReportes .up.> PoliticaAcceso
+AnuncioGeneral ..> EstadoAnuncio
+GestionReportes ..> Reporte
+Reporte "1" *-- "0..*" Evidencia
+Reporte ..> EstadoReporte
+GestionReportes ..> AlmacenEvidencia
+
+' Alineación visual, sin semántica de dominio
+IControlAcceso -[hidden]right- IDirectorio
+IDirectorio -[hidden]right- ICanales
+ICanales -[hidden]right- DespachadorNotificaciones
+DespachadorNotificaciones -[hidden]right- Estado
+ComunicacionController -[hidden]right- PoliticaAcceso
+PoliticaAcceso -[hidden]right- IComunicacion
+GestionAnuncios -[hidden]right- GestionReportes
+GestionReportes -[hidden]right- SolicitudComunicacion
+SolicitudComunicacion -[hidden]right- ResultadoEnvio
+ResultadoEnvio -[hidden]right- RepositorioComunicaciones
+RepositorioComunicaciones -[hidden]right- Comunicacion
+AnuncioGeneral -[hidden]right- Reporte
+Reporte -[hidden]right- Tipo
+Tipo -[hidden]right- MensajeResidente
+MensajeResidente -[hidden]right- ComunicadoTrabajador
+ComunicadoTrabajador -[hidden]right- MensajeGlobal
+EstadoAnuncio -[hidden]right- EstadoReporte
+EstadoReporte -[hidden]right- Evidencia
+Evidencia -[hidden]right- AlmacenEvidencia
+AlmacenEvidencia -[hidden]right- MensajeDirecto
+MensajeDirecto -[hidden]right- AvisoAutomatico
+Usuario -[hidden]down- ComunicacionController
+IDirectorio -[hidden]down- IComunicacion
+DespachadorNotificaciones -[hidden]down- RegistroComunicacion
+Distribucion -[hidden]down- ResultadoEnvio
+RegistroComunicacion -[hidden]down- RepositorioComunicaciones
+Notificacion -[hidden]down- Comunicacion
+ResultadoEnvio -[hidden]down- MensajeResidente
+RepositorioComunicaciones -[hidden]down- ComunicadoTrabajador
+Tipo -[hidden]down- Evidencia
+MensajeResidente -[hidden]down- AlmacenEvidencia
+ComunicadoTrabajador -[hidden]down- MensajeDirecto
+MensajeGlobal -[hidden]down- AvisoAutomatico
+
+legend bottom center
+  <b>GRF</b>     <back:#E6F7F0> Dominio </back>     <back:#ECF3FF> Control </back>     <back:#EEEAFE> Interfaz </back>     <back:#F5F7FA> Datos </back>     <back:#FFF3D8> Estado </back>     ·     «GR…» identifica al grupo responsable.
+  GRF registra el evento una vez y crea una notificación por destinatario activo. La aceptación del envío no implica lectura.
+  GRB determina permisos, audiencia y preferencias. Los avisos automáticos se identifican por módulo, condominio y clave de evento.
+  El reporte admite evidencia opcional. Solo un administrador puede modificar anuncios o retirarlos con confirmación.
 endlegend
 @enduml
