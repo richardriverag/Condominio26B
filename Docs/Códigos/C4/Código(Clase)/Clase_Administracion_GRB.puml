@@ -2,13 +2,24 @@
 title Condominio26B · Módulo GRB · Diagrama de Código (C4 · Nivel 4)
 
 top to bottom direction
+hide circle
+hide empty members
+
 skinparam shadowing false
-skinparam classAttributeIconSize 0
+skinparam roundCorner 8
 skinparam packageStyle rectangle
 skinparam linetype polyline
 skinparam nodesep 35
-skinparam ranksep 50
+skinparam ranksep 45
+skinparam padding 6
+skinparam ArrowColor #263238
+skinparam ArrowThickness 1.1
 
+skinparam package {
+  BackgroundColor #FFFFFF
+  BorderColor #263238
+  FontStyle bold
+}
 skinparam class {
   BackgroundColor #E8F5E9
   BorderColor #2E7D32
@@ -16,239 +27,84 @@ skinparam class {
   BorderColor<<control>> #1565C0
 }
 skinparam interface {
-  BackgroundColor #F3E5F5
-  BorderColor #6A1B9A
+  BackgroundColor #EDE7F6
+  BorderColor #5E35B1
 }
 skinparam enum {
   BackgroundColor #FFF8E1
-  BorderColor #E65100
+  BorderColor #F57F17
 }
 
-' ==================== 1. INTERFACES (PUERTOS Y CONTRATOS) ====================
+' ==================== 1. INTERFACES Y CONTRATOS ====================
 package "Contratos externos e interfaces de GRB" {
-  interface IAutenticacion {
-    + crearCuenta(email : String) : Id
-    + validar(email : String, clave : String) : Boolean
-    + cambiarClave(id : Id, clave : String) : Unit
-    + revocarSesiones(id : Id) : Unit
-  }
+  interface IAutenticacion <<GRB>>
+  interface IComunicacion <<GRF>>
+  interface IInmuebles <<GRC>>
+  interface IControlAcceso <<GRB>>
+  interface IDirectorio <<GRB>>
+  interface IContactoVisita <<GRB>>
+  interface ICanales <<GRB>>
 
-  interface IComunicacion <<GRF>> {
-    + enviar(solicitud : SolicitudComunicacion) : ResultadoEnvio
-  }
-
-  interface IInmuebles <<GRC>> {
-    + condominioActivo(id : Id) : Boolean
-    + unidadActiva(unidadId : Id, condId : Id) : Boolean
-  }
-
-  interface IControlAcceso <<GRB>> {
-    + usuarioActual() : Usuario
-    + estaActivo(userId : Id) : Boolean
-    + tienePermiso(userId : Id, cod : String, condId : Id) : Boolean
-    + esAdminDeCondominio(userId : Id, condId : Id) : Boolean
-    + esResidenteDeUnidad(userId : Id, unidadId : Id) : Boolean
-    + esResidenteDeCondominio(userId : Id, condId : Id) : Boolean
-  }
-
-  interface IDirectorio <<GRB>> {
-    + activos(condId : Id) : Set<Id>
-    + residentes(condId : Id) : Set<Id>
-    + trabajadores(condId : Id) : Set<Id>
-    + guardias(condId : Id) : Set<Id>
-    + residentesDeUnidad(unidadId : Id) : Set<Id>
-  }
-
-  interface IContactoVisita <<GRB>> {
-    + contactoEmergencia(id : Id) : ContactoEmergencia?
-  }
-
-  interface ICanales <<GRB>> {
-    + canalesDe(id : Id) : Set<Canal>
-    + enSilencio(id : Id, momento : Instante) : Boolean
-    + destino(id : Id, canal : Canal) : String
-  }
+  IAutenticacion -[hidden]right-> IComunicacion
+  IComunicacion -[hidden]right-> IInmuebles
+  IInmuebles -[hidden]right-> IControlAcceso
+  IControlAcceso -[hidden]right-> IDirectorio
+  IDirectorio -[hidden]right-> IContactoVisita
+  IContactoVisita -[hidden]right-> ICanales
 }
 
-' ==================== 2. CONTROLADORES ====================
+' ==================== 2. COMPONENTES DE CONTROL ====================
 package "Componentes de Control (GRB)" {
-  class ControlSesion <<control>> {
-    + iniciarSesion(email : String, clave : String) : Sesion
-    + cambiarClaveTemporal(clave : String) : Unit
-    + solicitarRecuperacion(email : String) : Unit
-    + restablecer(codigo : String, clave : String) : Unit
-    + cerrarSesion() : Unit
-  }
+  class ControlSesion <<control>>
+  class ControlUsuarios <<control>>
+  class ControlAcceso <<control>>
+  class Padron <<control>>
 
-  class ControlUsuarios <<control>> {
-    + registrar(datos : AltaUsuario) : Usuario
-    + asignarPerfil(id : Id, perfil : AsignacionPerfil) : Unit
-    + actualizarPermisos(rolId : Id, permisos : Set<Permiso>) : Unit
-    + cambiarEstado(id : Id, estado : EstadoUsuario) : Unit
-    + actualizarResidencia(id : Id, unidadId : Id) : Unit
-    + guardarPreferencias(id : Id, prefs : PreferenciasUsuario) : Unit
-    + actualizarContacto(id : Id, datos : ContactoEmergencia) : Unit
-  }
-
-  class ControlAcceso <<control>> {
-    + usuarioActual() : Usuario
-    + estaActivo(userId : Id) : Boolean
-    + tienePermiso(userId : Id, cod : String, condId : Id) : Boolean
-    + esAdminDeCondominio(userId : Id, condId : Id) : Boolean
-    + esResidenteDeUnidad(userId : Id, unidadId : Id) : Boolean
-    + esResidenteDeCondominio(userId : Id, condId : Id) : Boolean
-  }
-
-  class Padron <<control>> {
-    + buscar(filtro : FiltroUsuario) : List<FichaAutorizada>
-    + contactoEmergencia(id : Id) : ContactoEmergencia?
-    + activos(condId : Id) : Set<Id>
-    + residentes(condId : Id) : Set<Id>
-    + trabajadores(condId : Id) : Set<Id>
-    + guardias(condId : Id) : Set<Id>
-    + residentesDeUnidad(unidadId : Id) : Set<Id>
-    + canalesDe(id : Id) : Set<Canal>
-    + enSilencio(id : Id, momento : Instante) : Boolean
-    + destino(id : Id, canal : Canal) : String
-  }
+  ControlSesion -[hidden]right-> ControlUsuarios
+  ControlUsuarios -[hidden]right-> ControlAcceso
+  ControlAcceso -[hidden]right-> Padron
 }
 
-' ==================== 3. DOMINIO: USUARIO, SEGURIDAD Y PERFIL ====================
-package "Dominio · Identidad y Seguridad" {
-  enum EstadoUsuario {
-    ACTIVO
-    INACTIVO
-    BLOQUEADO
-  }
+' Conexiones Control -> Interfaces (alineadas verticalmente)
+ControlSesion .up.> IAutenticacion
+ControlSesion .up.> IComunicacion
 
-  class Usuario <<GRB>> {
-    - id : Id {readOnly}
-    - cedula : String {unique}
-    - nombre : String
-    - email : String {unique}
-    - telefono : String
-    - estado : EstadoUsuario
-    + estaActivo() : Boolean
-    + actualizarDatos(nombre : String, tel : String) : Unit
-  }
+ControlUsuarios .up.> IAutenticacion
+ControlUsuarios .up.> IComunicacion
+ControlUsuarios .up.> IInmuebles
+ControlUsuarios .up.> IControlAcceso
 
-  class Credencial {
-    - referenciaAuth : Id
-    - cambioPendiente : Boolean
-    - intentosFallidos : Int
-    - bloqueadaHasta : Instante?
-    + registrarFallo(ahora : Instante) : Unit
-    + reiniciarIntentos() : Unit
-  }
-
-  class TokenRecuperacion {
-    - id : Id
-    - expiraEn : Instante
-    - usado : Boolean
-    + esValido(ahora : Instante) : Boolean
-    + marcarUsado() : Unit
-  }
-
-  class Sesion {
-    - id : Id
-    - creadaEn : Instante
-    - expiraEn : Instante
-    - activa : Boolean
-    + esValida(ahora : Instante) : Boolean
-    + invalidar() : Unit
-  }
-
-  class PreferenciasUsuario {
-    - canalesActivos : Set<Canal>
-    - silencioDesde : Hora?
-    - silencioHasta : Hora?
-    + actualizar(canales : Set<Canal>) : Unit
-    + configurarSilencio(inicio : Hora, fin : Hora) : Unit
-  }
-
-  class ContactoEmergencia {
-    - nombre : String
-    - telefono : String
-    + actualizar(nombre : String, tel : String) : Unit
-  }
-}
-
-' ==================== 4. DOMINIO: ROLES, PERFILES Y RESIDENCIA ====================
-package "Dominio · Perfiles, Roles y Permisos" {
-  class Rol {
-    - id : Id
-    - nombre : String
-    + asignarPermiso(p : Permiso) : Unit
-    + revocarPermiso(p : Permiso) : Unit
-    + tienePermiso(cod : String) : Boolean
-  }
-
-  class Permiso {
-    - id : Id
-    - codigo : String
-    - modulo : String
-    - descripcion : String
-  }
-
-  class AsignacionPerfil {
-    - id : Id
-    - condominioId : Id
-    - desde : Fecha
-    - hasta : Fecha?
-    + vigente(hoy : Fecha) : Boolean
-    + finalizar(fecha : Fecha) : Unit
-  }
-
-  class Residencia {
-    - unidadId : Id
-    - desde : Fecha
-    - hasta : Fecha?
-    + vigente(hoy : Fecha) : Boolean
-  }
-
-  class Residente <<GRB>> {
-    + perteneceAUnidad(unidadId : Id) : Boolean
-  }
-
-  class Directiva <<GRB>> {
-    - cargo : String
-    + puedeConvocar(hoy : Fecha) : Boolean
-  }
-
-  class Administrador <<GRB>> {
-    + puedeGestionar(condId : Id) : Boolean
-  }
-
-  class Trabajador <<GRB>> {
-    - puesto : String
-  }
-
-  class Guardia <<GRB>> {
-    - turno : String
-    - puestoAsignado : String
-  }
-
-  class PersonalMantenimiento <<GRB>> {
-    - especialidad : String
-  }
-}
-
-' ==================== RELACIONES ====================
-' Realizaciones e interacciones de control
 ControlAcceso .up.|> IControlAcceso
+
+Padron .up.> IControlAcceso
 Padron .up.|> IDirectorio
 Padron .up.|> IContactoVisita
 Padron .up.|> ICanales
 
-ControlSesion .up.> IAutenticacion
-ControlSesion .up.> IComunicacion
-ControlUsuarios .up.> IAutenticacion
-ControlUsuarios .up.> IComunicacion
-ControlUsuarios .up.> IInmuebles
-ControlUsuarios .right.> IControlAcceso
-Padron .left.> IControlAcceso
+' ==================== 3. DOMINIO: IDENTIDAD Y SEGURIDAD ====================
+package "Dominio · Identidad, Seguridad y Preferencias" {
+  class TokenRecuperacion
+  class Credencial
+  class Sesion
+  class Usuario <<GRB>>
+  enum EstadoUsuario
+  class PreferenciasUsuario
+  class ContactoEmergencia
 
-' Control -> Dominio
+  Credencial "1" *-- "0..*" TokenRecuperacion
+  Usuario "1" *-- "1" Credencial
+  Usuario "1" *-- "0..*" Sesion
+  Usuario --> EstadoUsuario
+  Usuario "1" *-- "1" PreferenciasUsuario
+  Usuario "1" *-- "0..1" ContactoEmergencia
+
+  Credencial -[hidden]right-> Sesion
+  Sesion -[hidden]right-> Usuario
+  Usuario -[hidden]right-> PreferenciasUsuario
+  PreferenciasUsuario -[hidden]right-> ContactoEmergencia
+}
+
+' Conexiones Control -> Dominio
 ControlSesion --> Credencial
 ControlSesion --> Sesion
 ControlSesion --> TokenRecuperacion
@@ -256,24 +112,45 @@ ControlUsuarios --> Usuario
 ControlAcceso --> Usuario
 Padron --> Usuario
 
-' Relaciones de Dominio
-Usuario --> EstadoUsuario
-Usuario "1" *-- "1" Credencial
-Usuario "1" *-- "0..*" Sesion
-Usuario "1" *-- "1" PreferenciasUsuario
-Usuario "1" *-- "0..1" ContactoEmergencia
+' ==================== 4. DOMINIO: PERFILES, ROLES Y RESIDENCIA ====================
+package "Dominio · Perfiles, Roles y Residencia" {
+  class Residencia
+  abstract class AsignacionPerfil
+  class Rol
+  class Permiso
+
+  class Residente <<GRB>>
+  class Directiva <<GRB>>
+  class Administrador <<GRB>>
+  class Trabajador <<GRB>>
+
+  class Guardia <<GRB>>
+  class PersonalMantenimiento <<GRB>>
+
+  ' Fila superior: Residencia - AsignacionPerfil - Rol - Permiso
+  Residencia -[hidden]right-> AsignacionPerfil
+  AsignacionPerfil "0..*" -right-> "1" Rol
+  Rol "0..*" o-right- "0..*" Permiso
+
+  ' Fila intermedia: Herencia de AsignacionPerfil
+  Residente -up-|> AsignacionPerfil
+  Directiva -up-|> AsignacionPerfil
+  Administrador -up-|> AsignacionPerfil
+  Trabajador -up-|> AsignacionPerfil
+  Residente "0..*" -up- "1..*" Residencia
+
+  Residente -[hidden]right-> Directiva
+  Directiva -[hidden]right-> Administrador
+  Administrador -[hidden]right-> Trabajador
+
+  ' Fila inferior: Herencia de Trabajador
+  Guardia -up-|> Trabajador
+  PersonalMantenimiento -up-|> Trabajador
+  Guardia -[hidden]right-> PersonalMantenimiento
+}
+
+' Vínculos Usuario -> Residencia y Perfiles
+Usuario "1" *-- "0..*" Residencia
 Usuario "1" *-- "1..*" AsignacionPerfil
-Credencial "1" *-- "0..*" TokenRecuperacion
-
-AsignacionPerfil "*" --> "1" Rol
-Rol "0..*" o-- "0..*" Permiso
-
-AsignacionPerfil <|-- Residente
-AsignacionPerfil <|-- Administrador
-AsignacionPerfil <|-- Trabajador
-Residente <|-- Directiva
-Trabajador <|-- Guardia
-Trabajador <|-- PersonalMantenimiento
-Residente "1" *-- "1..*" Residencia
 
 @enduml
