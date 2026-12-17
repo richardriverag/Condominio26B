@@ -1,0 +1,55 @@
+@startuml
+!include <C4/C4_Component>
+
+LAYOUT_TOP_DOWN()
+LAYOUT_WITH_LEGEND()
+
+title Condominio26B · Módulo GRB · Diagrama de Componentes (C4 · Nivel 3)
+
+Container(app, "Aplicación móvil", "Android · Kotlin", "Pantallas de inicio de sesión, recuperación, perfil y gestión de usuarios.")
+
+Container_Boundary(backend_grb, "Backend de Condominio26B · Módulo GRB [Cloud Functions for Firebase]") {
+  Component(ctrl_sesion, "ControlSesion", "Control · Cloud Function", "Gestiona inicio de sesión, cambio de clave temporal, bloqueo por intentos, código de recuperación (6 dígitos / 10 min) y cierre de sesión.")
+  Component(ctrl_usuarios, "ControlUsuarios", "Control · Cloud Function", "Registra usuarios, asigna perfiles, actualiza permisos, aplica baja lógica, gestiona residencias, preferencias y contacto de emergencia.")
+  Component(ctrl_acceso, "ControlAcceso", "Control · IControlAcceso", "Expone verificación de usuario activo, permisos por módulo/condominio y pertenencia de administradores y residentes.")
+  Component(padron, "Padron", "Control · IDirectorio, IContactoVisita, ICanales", "Resuelve búsquedas filtradas por permiso, directorios por condominio/unidad, contactos de emergencia y canales/horario de silencio.")
+  Component(adapt_auth, "AdaptadorAutenticacion", "Adaptador · IAutenticacion", "Encapsula la creación de cuentas, validación, cambio de clave y revocación de sesiones contra Firebase.")
+  Component(repo_grb, "RepositorioGRB", "Persistencia · Admin SDK", "Lee y persiste usuarios, credenciales, sesiones, tokens, perfiles, roles, permisos, residencias y preferencias.")
+}
+
+Component_Ext(mod_consumidores, "Módulos consumidores (GRA, GRC, GRD, GRE, GRF)", "Cloud Functions", "Consumen validaciones de acceso, directorios, contacto de emergencia y canales de notificación.")
+Component_Ext(mod_grc, "Módulo GRC · Inmuebles", "IInmuebles", "Valida si un condominio o unidad existe y se encuentra activo.")
+Component_Ext(mod_grf, "Módulo GRF · Comunicación", "IComunicacion", "Recibe solicitudes de avisos de bienvenida y seguridad para despachar por FCM.")
+
+System_Ext(firebase_auth, "Firebase Authentication", "Autentica identidades, gestiona cuentas y revoca tokens de sesión.")
+ContainerDb(firestore, "Base de datos", "Cloud Firestore", "Almacena usuarios, roles, permisos, perfiles, residencias, sesiones y preferencias.")
+
+' --- Interacciones desde la App y otros módulos ---
+Rel(app, ctrl_sesion, "Solicita login, recuperación y cierre", "HTTPS / Token")
+Rel(app, ctrl_usuarios, "Solicita altas, cambios y perfil", "HTTPS / Token")
+Rel(app, padron, "Consulta padrón de usuarios", "HTTPS / Token")
+
+Rel(mod_consumidores, ctrl_acceso, "Valida permisos y pertenencia", "IControlAcceso")
+Rel(mod_consumidores, padron, "Consulta audiencias, contacto y canales", "IDirectorio / IContactoVisita / ICanales")
+
+' --- Interacciones internas del módulo GRB ---
+Rel(ctrl_usuarios, ctrl_acceso, "Comprueba permisos del actor", "IControlAcceso")
+Rel(padron, ctrl_acceso, "Filtra campos según permiso", "IControlAcceso")
+
+Rel(ctrl_sesion, adapt_auth, "Valida, cambia clave y revoca", "IAutenticacion")
+Rel(ctrl_usuarios, adapt_auth, "Crea cuenta y revoca al dar baja", "IAutenticacion")
+
+Rel(ctrl_sesion, repo_grb, "Gestiona credenciales, sesiones y tokens")
+Rel(ctrl_usuarios, repo_grb, "Persiste usuarios, perfiles y permisos")
+Rel(ctrl_acceso, repo_grb, "Consulta estado, perfiles y roles")
+Rel(padron, repo_grb, "Consulta usuarios, residencias y canales")
+
+' --- Interacciones hacia módulos externos y contenedores ---
+Rel(ctrl_usuarios, mod_grc, "Valida condominio y unidad", "IInmuebles")
+Rel(ctrl_sesion, mod_grf, "Envía aviso de seguridad", "IComunicacion")
+Rel(ctrl_usuarios, mod_grf, "Envía aviso de bienvenida", "IComunicacion")
+
+Rel(adapt_auth, firebase_auth, "Administra cuentas y tokens", "Admin SDK")
+Rel(repo_grb, firestore, "Lee y escribe colecciones GRB", "Admin SDK")
+
+@enduml

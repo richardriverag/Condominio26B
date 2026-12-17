@@ -1,0 +1,358 @@
+@startuml
+title GRB / Usuarios y administradores · Condominio26B
+
+top to bottom direction
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam linetype polyline
+skinparam nodesep 40
+skinparam ranksep 55
+skinparam padding 4
+skinparam ArrowColor #37474F
+skinparam ArrowThickness 1.1
+
+skinparam package {
+  BackgroundColor #FAFAFA
+  BorderColor #B0BEC5
+  FontColor #37474F
+  FontStyle bold
+}
+skinparam class {
+  BackgroundColor #E8F5E9
+  BorderColor #2E7D32
+  BackgroundColor<<control>> #E3F2FD
+  BorderColor<<control>> #1565C0
+  BackgroundColor<<GRF>> #F5F5F5
+  BorderColor<<GRF>> #616161
+}
+skinparam interface {
+  BackgroundColor #EDE7F6
+  BorderColor #5E35B1
+}
+skinparam enum {
+  BackgroundColor #FFF8E1
+  BorderColor #F57F17
+}
+
+' ==================== 01. CONTRATOS EXTERNOS (2x2) ====================
+package "01. Contratos Externos" as P_EXT {
+  interface IAutenticacion {
+    + crearCuenta(email : String) : Id
+    + validar(email : String, clave : String) : Boolean
+    + cambiarClave(id : Id, clave : String)
+    + revocarSesiones(id : Id)
+  }
+
+  interface IInmuebles <<GRC>> {
+    + condominioActivo(id : Id) : Boolean
+    + unidadActiva(unidadId : Id, condId : Id) : Boolean
+    + espacio(id : Id) : EspacioComun
+    + restricciones(id : Id, lapso : Intervalo) : List<RestriccionFisica>
+  }
+
+  interface IComunicacion <<GRF>> {
+    + enviar(solicitud : SolicitudComunicacion) : ResultadoEnvio
+  }
+
+  class SolicitudComunicacion <<GRF>> {
+    + claveEvento : String {readOnly}
+    + condominioId : Id {readOnly}
+    + tipo : Tipo {readOnly}
+    + texto : String {readOnly}
+    + destinatarios : Set<Id> {readOnly}
+    + referencia : String [0..1] {readOnly}
+  }
+
+  IAutenticacion -[hidden]right-> IInmuebles
+  IComunicacion .right.> SolicitudComunicacion
+  IAutenticacion -[hidden]down-> IComunicacion
+  IInmuebles -[hidden]down-> SolicitudComunicacion
+}
+
+' ==================== 02. INTERFACES PÚBLICAS DE GRB (2x2) ====================
+package "02. Interfaces Públicas de GRB" as P_INT {
+  interface IControlAcceso <<GRB>> {
+    + usuarioActual() : Usuario
+    + estaActivo(userId : Id) : Boolean
+    + tienePermiso(userId : Id, cod : String, condId : Id) : Boolean
+    + esAdminDeCondominio(userId : Id, condId : Id) : Boolean
+    + esResidenteDeUnidad(userId : Id, unidadId : Id) : Boolean
+    + esResidenteDeCondominio(userId : Id, condId : Id) : Boolean
+  }
+
+  interface IDirectorio <<GRB>> {
+    + activos(condId : Id) : Set<Id>
+    + residentes(condId : Id) : Set<Id>
+    + trabajadores(condId : Id) : Set<Id>
+    + guardias(condId : Id) : Set<Id>
+    + residentesDeUnidad(unidadId : Id) : Set<Id>
+  }
+
+  interface IContactoVisita <<GRB>> {
+    + contactoEmergencia(id : Id) : ContactoEmergencia [0..1]
+  }
+
+  interface ICanales <<GRB>> {
+    + canalesDe(id : Id) : Set<Canal>
+    + enSilencio(id : Id, momento : Instante) : Boolean
+    + destino(id : Id, canal : Canal) : String
+  }
+
+  IControlAcceso -[hidden]right-> IDirectorio
+  IContactoVisita -[hidden]right-> ICanales
+  IControlAcceso -[hidden]down-> IContactoVisita
+  IDirectorio -[hidden]down-> ICanales
+}
+
+IComunicacion -[hidden]down-> IControlAcceso
+SolicitudComunicacion -[hidden]down-> IDirectorio
+
+' ==================== 03. CONTROLADORES (2x2) ====================
+package "03. Controladores (MVC)" as P_CTRL {
+  class ControlSesion <<control>> {
+    + iniciarSesion(email : String, clave : String) : Sesion
+    + cambiarClaveTemporal(clave : String)
+    + solicitarRecuperacion(email : String)
+    + restablecer(codigo : String, clave : String)
+    + cerrarSesion()
+  }
+
+  class ControlUsuarios <<control>> {
+    + registrar(datos : AltaUsuario) : Usuario
+    + asignarPerfil(id : Id, perfil : AsignacionPerfil)
+    + actualizarPermisos(rolId : Id, permisos : Set<Permiso>)
+    + cambiarEstado(id : Id, estado : EstadoUsuario)
+    + actualizarResidencia(id : Id, unidadId : Id)
+    + guardarPreferencias(id : Id, prefs : PreferenciasUsuario)
+    + actualizarContacto(id : Id, datos : ContactoEmergencia)
+  }
+
+  class ControlAcceso <<control>> {
+    + usuarioActual() : Usuario
+    + estaActivo(userId : Id) : Boolean
+    + tienePermiso(userId : Id, cod : String, condId : Id) : Boolean
+    + esAdminDeCondominio(userId : Id, condId : Id) : Boolean
+    + esResidenteDeUnidad(userId : Id, unidadId : Id) : Boolean
+    + esResidenteDeCondominio(userId : Id, condId : Id) : Boolean
+  }
+
+  class Padron <<control>> {
+    + buscar(filtro : FiltroUsuario) : List<FichaAutorizada>
+    + contactoEmergencia(id : Id) : ContactoEmergencia [0..1]
+    + activos(condId : Id) : Set<Id>
+    + residentes(condId : Id) : Set<Id>
+    + trabajadores(condId : Id) : Set<Id>
+    + guardias(condId : Id) : Set<Id>
+    + residentesDeUnidad(unidadId : Id) : Set<Id>
+    + canalesDe(id : Id) : Set<Canal>
+    + enSilencio(id : Id, momento : Instante) : Boolean
+    + destino(id : Id, canal : Canal) : String
+  }
+
+  ControlSesion -[hidden]right-> ControlUsuarios
+  ControlAcceso -[hidden]right-> Padron
+  ControlSesion -[hidden]down-> ControlAcceso
+  ControlUsuarios -[hidden]down-> Padron
+}
+
+' Dependencias e implementaciones hacia 01 y 02
+ControlSesion .up.> IAutenticacion
+ControlSesion .up.> IComunicacion
+
+ControlUsuarios .up.> IAutenticacion
+ControlUsuarios .up.> IComunicacion
+ControlUsuarios .up.> IInmuebles
+ControlUsuarios .up.> IControlAcceso
+
+ControlAcceso .up.|> IControlAcceso
+
+Padron .up.> IControlAcceso
+Padron .up.|> IDirectorio
+Padron .up.|> IContactoVisita
+Padron .up.|> ICanales
+
+' ==================== 04. DOMINIO: IDENTIDAD Y SEGURIDAD ====================
+package "04. Dominio: Identidad, Seguridad y Preferencias" as P_DOM1 {
+  class TokenRecuperacion {
+    - id : Id
+    - expiraEn : Instante
+    - usado : Boolean
+    + esValido(ahora : Instante) : Boolean
+    + marcarUsado()
+  }
+
+  class Credencial {
+    - referenciaAuth : Id
+    - cambioPendiente : Boolean
+    - intentosFallidos : int
+    - bloqueadaHasta : Instante [0..1]
+    + registrarFallo(ahora : Instante)
+    + reiniciarIntentos()
+  }
+
+  class Sesion {
+    - id : Id
+    - creadaEn : Instante
+    - expiraEn : Instante
+    - activa : Boolean
+    + esValida(ahora : Instante) : Boolean
+    + invalidar()
+  }
+
+  enum EstadoUsuario {
+    ACTIVO
+    INACTIVO
+    BLOQUEADO
+  }
+
+  class Usuario <<GRB>> {
+    - id : Id {readOnly}
+    - cedula : String {unique}
+    - nombre : String
+    - email : String {unique}
+    - telefono : String
+    - estado : EstadoUsuario
+    + estaActivo() : Boolean
+    + actualizarDatos(nombre : String, tel : String)
+  }
+
+  class PreferenciasUsuario {
+    - canalesActivos : Set<Canal>
+    - silencioDesde : Hora [0..1]
+    - silencioHasta : Hora [0..1]
+    + actualizar(canales : Set<Canal>)
+    + configurarSilencio(inicio : Hora, fin : Hora)
+  }
+
+  class ContactoEmergencia {
+    - nombre : String
+    - telefono : String
+    + actualizar(nombre : String, tel : String)
+  }
+
+  ' Disposición compacta (3 columnas)
+  TokenRecuperacion -[hidden]right-> Credencial
+  Credencial -[hidden]right-> Sesion
+
+  EstadoUsuario -[hidden]right-> Usuario
+  Usuario -[hidden]right-> PreferenciasUsuario
+
+  TokenRecuperacion -[hidden]down-> EstadoUsuario
+  Credencial -[hidden]down-> Usuario
+  Sesion -[hidden]down-> PreferenciasUsuario
+  PreferenciasUsuario -[hidden]down-> ContactoEmergencia
+
+  Credencial "1" *-- "0..*" TokenRecuperacion
+  Usuario "1" *-- "1" Credencial
+  Usuario "1" *-- "0..*" Sesion
+  Usuario ..> EstadoUsuario
+  Usuario "1" *-- "1" PreferenciasUsuario
+  Usuario "1" *-- "0..1" ContactoEmergencia
+}
+
+' Controladores -> Dominio
+ControlSesion ..> TokenRecuperacion
+ControlSesion ..> Credencial
+ControlSesion ..> Sesion
+ControlUsuarios ..> Usuario
+ControlAcceso ..> Usuario
+Padron ..> Usuario
+
+' ==================== 05. DOMINIO: ROLES, PERFILES Y RESIDENCIA ====================
+package "05. Dominio: Roles, Perfiles y Residencia" as P_DOM2 {
+  class Permiso {
+    - id : Id
+    - codigo : String
+    - modulo : String
+    - descripcion : String
+  }
+
+  class Rol {
+    - id : Id
+    - nombre : String
+    + asignarPermiso(p : Permiso)
+    + revocarPermiso(p : Permiso)
+    + tienePermiso(cod : String) : Boolean
+  }
+
+  abstract class AsignacionPerfil {
+    - id : Id
+    - condominioId : Id
+    - desde : Fecha
+    - hasta : Fecha [0..1]
+    + vigente(hoy : Fecha) : Boolean
+    + finalizar(fecha : Fecha)
+  }
+
+  class Residencia {
+    - unidadId : Id
+    - desde : Fecha
+    - hasta : Fecha [0..1]
+    + vigente(hoy : Fecha) : Boolean
+  }
+
+  class Residente <<GRB>> {
+    + perteneceAUnidad(unidadId : Id) : Boolean
+  }
+
+  class Directiva <<GRB>> {
+    - cargo : String
+    + puedeConvocar(hoy : Fecha) : Boolean
+  }
+
+  class Administrador <<GRB>> {
+    + puedeGestionar(condId : Id) : Boolean
+  }
+
+  class Trabajador <<GRB>> {
+    - puesto : String
+  }
+
+  class Guardia <<GRB>> {
+    - turno : String
+    - puestoAsignado : String
+  }
+
+  class PersonalMantenimiento <<GRB>> {
+    - especialidad : String
+  }
+
+  ' Fila 1: Permiso - Rol - AsignacionPerfil
+  Rol "0..*" o-left- "0..*" Permiso
+  AsignacionPerfil "0..*" -left-> "1" Rol
+
+  ' Fila 2: Residencia - Residente - Directiva
+  Residente -up-|> AsignacionPerfil
+  Directiva -up-|> AsignacionPerfil
+  Residente "0..*" -left- "1..*" Residencia
+  Residente -[hidden]right-> Directiva
+
+  ' Fila 3: Administrador - Trabajador
+  Administrador -up-|> AsignacionPerfil
+  Trabajador -up-|> AsignacionPerfil
+  Residente -[hidden]down-> Administrador
+  Directiva -[hidden]down-> Trabajador
+  Administrador -[hidden]right-> Trabajador
+
+  ' Fila 4: Guardia - PersonalMantenimiento
+  Guardia -up-|> Trabajador
+  PersonalMantenimiento -up-|> Trabajador
+  Guardia -[hidden]right-> PersonalMantenimiento
+}
+
+' Vínculos Usuario -> Residencia y Perfiles
+Usuario "1" *-- "0..*" Residencia
+Usuario "1" *-- "1..*" AsignacionPerfil
+
+' ==================== LEYENDA Y REGLAS ====================
+legend bottom
+  |= <#E8F5E9> Dominio |= <#E3F2FD> Control |= <#EDE7F6> Interfaz |= <#F5F5F5> Datos |= <#FFF8E1> Estado |
+  «GR...» identifica al grupo responsable.
+  Una cuenta conserva su historia y puede tener varios perfiles.
+  Directiva requiere residencia vigente, cargo y periodo según HU-B05.
+  Una baja revoca las sesiones. El último administrador activo del condominio debe conservar su acceso. El padrón filtra los campos según el permiso.
+  El bloqueo tras tres fallos dura 15 minutos. El código de recuperación de seis dígitos vale 10 minutos y se utiliza una sola vez.
+endlegend
+
+@enduml
