@@ -1,0 +1,121 @@
+@startuml
+!pragma layout smetana
+!include <C4/C4_Component>
+
+SHOW_PERSON_OUTLINE()
+
+skinparam dpi 155
+skinparam nodesep 65
+skinparam ranksep 95
+
+title Condominio26B · GRE · Check-in y Control de Visitas (C4 · Nivel 3)
+
+' ==========================================
+' PERSONAS
+' ==========================================
+
+Person(gua, "Guardia")
+Person(res, "Residente")
+Person(adm, "Administrador")
+
+' ==========================================
+' CONTENEDORES RELACIONADOS
+' ==========================================
+
+Container(app, "Aplicación móvil", "Android · Kotlin", "Presenta las funciones de registro en garita, pre-registro, parqueaderos, historial y alertas según los permisos del usuario.")
+
+ContainerDb(db, "Base de datos", "Cloud Firestore", "Conserva visitas programadas, registros de ingreso/salida, parqueaderos de visita, límites, alertas y auditoría.")
+
+' ==========================================
+' BACKEND DE CONDOMINIO26B
+' ==========================================
+
+Container_Boundary(api, "Backend de Condominio26B · Cloud Functions for Firebase") {
+
+    ' --------------------------------------
+    ' COMPONENTES DE OTROS MÓDULOS
+    ' --------------------------------------
+
+    Component(grb, "Usuarios y acceso · GRB", "IControlAcceso · IDirectorio · IContactoVisita", "Verifica permisos por unidad/condominio, obtiene audiencias activas y consulta contacto de emergencia.")
+
+    Component(grc, "Inmuebles · GRC", "IInmuebles", "Valida que el condominio y la unidad de destino estén activos.")
+
+    Component(grf, "Comunicación · GRF", "IComunicacion", "Gestiona el envío de notificaciones de llegada, recordatorios y alertas masivas.")
+
+    ' --------------------------------------
+    ' COMPONENTES DE CHECK-IN Y CONTROL DE VISITAS
+    ' --------------------------------------
+
+    Component(garita, "Control de garita", "GRE · ControlGarita", "Registra entradas y salidas, programa y confirma visitas (máx. un ingreso) y consulta contacto de emergencia.")
+
+    Component(politica, "Política de acceso GRE", "GRE · PoliticaAccesoGRE", "Valida el destino (condominio, unidad y residente) y autoriza las consultas según el rol.")
+
+    Component(hist, "Consulta de historial", "GRE · ConsultaHistorial", "Recupera las visitas en curso y el historial inmutable filtrado por unidad o condominio.")
+
+    Component(parqueo, "Gestión de parqueaderos", "GRE · GestionParqueadero", "Configura el límite máximo y asigna o libera plazas de visita de forma atómica con la entrada/salida.")
+
+    Component(avisos, "Avisos y alertas", "GRE · AvisosVisita", "Genera avisos de llegada, recordatorios y difunde alertas diferenciando emergencia real de simulacro.")
+
+    Component(reloj_auditoria, "Reloj y auditoría", "GRE · IRelojServidor · AuditoriaCheckin", "Fija de forma automática la hora de entrada/salida y registra eventos inmutables.")
+
+    Component(datos, "Persistencia de Check-in", "GRE · Firebase Admin SDK", "Lee y actualiza ingresos, visitas programadas, parqueaderos, alertas y auditoría en Firestore.")
+}
+
+' ==========================================
+' PERSONAS Y APLICACIÓN MÓVIL
+' ==========================================
+
+Rel_D(gua, app, "Registra visitas,\nsalidas y alertas")
+Rel_D(res, app, "Programa visitas y\nconsulta su historial")
+Rel_D(adm, app, "Configura parqueaderos,\naudita y envía alertas")
+
+' ==========================================
+' APLICACIÓN MÓVIL Y BACKEND
+' ==========================================
+
+Rel_D(app, garita, "Solicita operaciones con token", "HTTPS")
+Rel_D(app, hist, "Consulta historial y en curso", "HTTPS")
+Rel_D(app, parqueo, "Configura límite de plazas", "HTTPS")
+Rel_D(app, avisos, "Activa alerta o simulacro", "HTTPS")
+
+' ==========================================
+' POLÍTICA DE ACCESO E INTEGRACIONES
+' ==========================================
+
+Rel_L(garita, politica, "Valida destino y permisos")
+Rel_L(hist, politica, "Verifica alcance")
+Rel_L(parqueo, politica, "Verifica rol Admin")
+Rel_L(avisos, politica, "Verifica rol Guardia/Admin")
+
+Rel_L(politica, grb, "Comprueba permisos")
+Rel_R(politica, grc, "Valida unidad activa")
+Rel_L(garita, grb, "Consulta contacto\nde emergencia", "IContactoVisita")
+
+' ==========================================
+' FLUJO INTERNO DE CHECK-IN
+' ==========================================
+
+Rel_D(garita, parqueo, "Asigna o libera plaza")
+Rel_D(garita, reloj_auditoria, "Obtiene hora y audita")
+Rel_D(garita, avisos, "Notifica llegada o\nrecordatorio")
+Rel_D(garita, datos, "Gestiona ingresos y\nvisitas programadas")
+
+Rel_D(parqueo, reloj_auditoria, "Audita cambio de límite")
+Rel_D(parqueo, datos, "Actualiza plazas y límite")
+
+Rel_D(hist, datos, "Filtra registros")
+
+Rel_D(avisos, grb, "Obtiene destinatarios activos", "IDirectorio")
+Rel_D(avisos, reloj_auditoria, "Audita alerta emitida")
+Rel_D(avisos, datos, "Registra alerta")
+Rel_D(avisos, grf, "Solicita envío", "IComunicacion")
+
+' ==========================================
+' PERSISTENCIA
+' ==========================================
+
+Rel_D(reloj_auditoria, datos, "Persiste evento")
+Rel_D(datos, db, "Lee y escribe", "Admin SDK")
+
+footer **Herramientas**   Android Studio · Desarrollo móvil    |    Figma · Prototipos    |    GitHub · Control de versiones
+@enduml
