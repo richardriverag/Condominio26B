@@ -1,257 +1,199 @@
-@startuml
-top to bottom direction
+@startuml "Diagrama General de los Casos de Uso - Avance 2"
+!pragma layout smetana
+left to right direction
+
+title Condominio26B · Diagrama General de Casos de Uso (Módulos GRA – GRF)
+
+' ==========================================
+' CONFIGURACIÓN VISUAL: CUADRADO + LÍNEAS RECTAS
+' ==========================================
+skinparam backgroundColor #FFFFFF
 skinparam shadowing false
 skinparam packageStyle rectangle
+skinparam linetype ortho
+skinparam DefaultFontName Arial
+skinparam DefaultFontSize 10
+skinparam ArrowColor #37474F
+skinparam ArrowThickness 0.9
+skinparam ArrowFontSize 9
 skinparam nodesep 16
-skinparam ranksep 65
-skinparam padding 6
-skinparam RoundCorner 6
-
-skinparam usecase {
-  BackgroundColor #F4F9FF
-  BorderColor #2B5B84
-  FontSize 10
-  ArrowColor #4A5568
-}
+skinparam ranksep 38
+skinparam dpi 130
 
 skinparam actor {
-  BackgroundColor #FFFBEB
-  BorderColor #B45309
-  FontColor #1F2937
-  FontSize 10
+  BackgroundColor #FFFFFF
+  BorderColor #263238
+  FontColor #1A252F
 }
 
-skinparam package {
-  BackgroundColor #F9FAFB
-  BorderColor #6B7280
+skinparam rectangle {
+  BackgroundColor #FAFAFA
+  BorderColor #546E7A
+  FontColor #1A252F
   FontStyle bold
-  FontSize 11
 }
 
-title Condominio26B - Diagrama General de Casos de Uso
+' ==========================================
+' COLUMNA IZQUIERDA (3 MÓDULOS)
+' ==========================================
+together {
+  rectangle "GRA · Pagos y Finanzas" #E1F5EF {
+    usecase "CU01 · Registrar pago\n(efectivo, transf., tarjeta)" as A_Pago
+    usecase "CU02 · Consultar estado\nde cuenta e historial" as A_Cuenta
+    usecase "CU03 · Verificar pago" as A_Verif
+    usecase "CU04 · Recordatorio\n<<automático>>" as A_Rec
+    usecase "CU05 · Plan de cuotas" as A_Plan
+  }
 
-package "GRC - Inmuebles" as P_GRC {
-  usecase "GRC-CU09\nConsultar restricciones\nfísicas" as GRC9
-  usecase "GRC-CU10\nSolicitar avisos/\nrecordatorios" as GRC10
-  usecase "GRC-CU13\nRegistrar resultado\ndel cobro" as GRC13
+  rectangle "GRB · Usuarios y Acceso" #F5F5F5 {
+    usecase "CU01-02 · Iniciar sesión y\nrestablecer clave" as B_Auth
+    usecase "CU03-04 · Registrar, actualizar\ny roles/permisos" as B_Gest
+    usecase "CU05 · Consultar usuarios" as B_Cons
+    usecase "CU08 · Datos y preferencias" as B_Perf
+  }
 
-  usecase "GRC-CU07\nRegistrar reparación\no evento fortuito" as GRC7
-  usecase "GRC-CU03\nGestionar registro\nde propiedad" as GRC3
-  usecase "GRC-CU04\nConsultar catálogo" as GRC4
-  usecase "GRC-CU05\nAgendar inmueble\nprivativo" as GRC5
-  usecase "GRC-CU06\nCancelar o reprogramar\nagenda" as GRC6
-
-  usecase "GRC-CU01\nAdministrar inmuebles" as GRC1
-  usecase "GRC-CU02\nActualizar catálogo" as GRC2
-  usecase "GRC-CU08\nReporte de cambios" as GRC8
-  usecase "GRC-CU11\nActualizar estado\ndel inmueble" as GRC11
-  usecase "GRC-CU12\nMantener historial\nde cambios" as GRC12
-
-  GRC9 -[hidden]right-> GRC10
-  GRC10 -[hidden]right-> GRC13
-  GRC7 -[hidden]right-> GRC3
-  GRC3 -[hidden]right-> GRC4
-  GRC4 -[hidden]right-> GRC5
-  GRC5 -[hidden]right-> GRC6
-  GRC1 -[hidden]right-> GRC2
-  GRC2 -[hidden]right-> GRC8
-  GRC8 -[hidden]right-> GRC11
-  GRC11 -[hidden]right-> GRC12
-
-  GRC9 -[hidden]down-> GRC3
-  GRC4 -[hidden]down-> GRC1
-
-  GRC5 .up.> GRC9 : <<include>>
-  GRC6 .up.> GRC9 : <<include>>
-  GRC5 .up.> GRC10 : <<include>>
-  GRC6 .up.> GRC10 : <<include>>
-  GRC7 .up.> GRC10 : <<extend>>
-  GRC7 .up.> GRC11 : <<extend>>
-  GRC11 .up.> GRC12 : <<include>>
-  GRC13 .up.> GRC5 : <<extend>>
+  rectangle "GRF · Comunicación" #E3F2FD {
+    usecase "CU01-03 · Mensajes a residentes,\ntrabajadores y globales" as F_Masivo
+    usecase "CU04 · Mensaje directo" as F_Dir
+    usecase "CU05,09 · Crear reporte\n(opc. evidencia)" as F_Rep
+    usecase "CU06-07 · Modificar/eliminar\nanuncios" as F_Anun
+    usecase "CU08 · Notificar destinatarios" as F_Not
+  }
 }
 
-package "GRA - Pagos y Finanzas" as P_GRA {
-  usecase "GRA-CU03\nActualizar cuenta" as GRA3
-  usecase "GRA-CU04\nPago electrónico" as GRA4
-  usecase "GRA-CU02\nConsultar deuda" as GRA2
-  usecase "GRA-CU01\nRegistrar pago" as GRA1
+actor "Entidad\nbancaria" as Banco <<system>>
 
-  GRA3 -[hidden]right-> GRA4
-  GRA2 -[hidden]right-> GRA1
-  GRA3 -[hidden]down-> GRA2
-
-  GRA1 .up.> GRA3 : <<include>>
-  GRA1 .up.> GRA4 : <<include>>
+' ==========================================
+' COLUMNA CENTRAL: ACTORES EN LA MITAD
+' ==========================================
+together {
+  actor "Usuario" as Usu
+  actor "Residente" as Res
+  actor "Directiva" as Dir
+  actor "Propietario" as Prop
+  actor "Administrador" as Adm
+  actor "Trabajador" as Tra
+  actor "Guardia" as Gua
+  actor "Personal de\nmantenimiento" as Mant
 }
 
-package "GRE - Check-in" as P_GRE {
-  usecase "GRE-CU04\nNotificar llegada" as GRE4
-  usecase "GRE-CU02\nAsociar visitante" as GRE2
-  usecase "GRE-CU07\nAsignar parqueadero" as GRE7
+' Orden vertical limpio en el centro
+Usu -[hidden]down-> Res
+Res -[hidden]down-> Dir
+Dir -[hidden]down-> Prop
+Prop -[hidden]down-> Adm
+Adm -[hidden]down-> Tra
+Tra -[hidden]down-> Gua
+Gua -[hidden]down-> Mant
 
-  usecase "GRE-CU03\nProgramar llegada" as GRE3
-  usecase "GRE-CU05\nHistorial llegadas" as GRE5
-  usecase "GRE-CU06\nAlerta emergencia" as GRE6
-  usecase "GRE-CU08\nLímite parqueaderos" as GRE8
-  usecase "GRE-CU01\nRegistrar entrada" as GRE1
+' Jerarquía real de actores (sin inventar)
+Usu <|-- Res
+Res <|-- Dir
+Usu <|-- Adm
+Usu <|-- Tra
+Tra <|-- Gua
+Tra <|-- Mant
 
-  GRE4 -[hidden]right-> GRE2
-  GRE2 -[hidden]right-> GRE7
-  GRE3 -[hidden]right-> GRE5
-  GRE5 -[hidden]right-> GRE6
-  GRE6 -[hidden]right-> GRE8
-  GRE8 -[hidden]right-> GRE1
+' ==========================================
+' COLUMNA DERECHA (3 MÓDULOS)
+' ==========================================
+together {
+  rectangle "GRC · Gestión de Inmuebles" #E8F5E9 {
+    usecase "CU01-03 · Gestionar inmuebles,\ncatálogo y propiedad" as C_Gest
+    usecase "CU04 · Consultar catálogo\ne inmuebles" as C_Cons
+    usecase "CU05-06 · Agendar, cancelar\no reprogramar unidad" as C_Agenda
+    usecase "CU07 · Registrar reparación\no evento fortuito" as C_Inc
+    usecase "CU08,11 · Estado y reporte\nde cambios" as C_Rep
+  }
 
-  GRE4 -[hidden]down-> GRE3
-  GRE2 -[hidden]down-> GRE1
+  rectangle "GRD · Reservas de Espacios" #F3E5F5 {
+    usecase "CU01 · Consultar disponibilidad" as D_Disp
+    usecase "CU02-03 · Solicitar y\ncancelar reserva" as D_Sol
+    usecase "CU04,07 · Habilitar espacio\ny horarios" as D_Hor
+    usecase "CU05,08 · Revisar y gestionar\nafectadas" as D_Rev
+  }
 
-  GRE3 .up.> GRE4 : <<include>>
-  GRE1 .up.> GRE2 : <<include>>
-  GRE1 .up.> GRE7 : <<include>>
+  rectangle "GRE · Check-in y Visitas" #E0F2F1 {
+    usecase "CU01,03-04 · Entrada,\nconfirmación y salida" as E_Ctrl
+    usecase "CU02 · Programar visita" as E_Prog
+    usecase "CU05 · Historial y en curso" as E_Hist
+    usecase "CU06 · Límite parqueaderos" as E_Parq
+    usecase "CU07 · Alerta rápida\n(emergencia / simulacro)" as E_Alert
+  }
 }
 
-actor "Mantenimiento" as M_Act
-actor "Propietario" as P_Act
-actor "Residente" as R_Act
-actor "Miembro de la directiva" as D_Act
-actor "Banco" as B_Act
-actor "Admin" as A_Act
-actor "Operativo" as O_Act
-actor "Guardia" as G_Act
-actor "Trabajador" as T_Act
-actor "Usuario" as U_Base
+' Orden vertical en ambas columnas para proporción cuadrada
+GRA -[hidden]down-> GRB
+GRB -[hidden]down-> GRF
+GRC -[hidden]down-> GRD
+GRD -[hidden]down-> GRE
 
-M_Act -[hidden]right-> P_Act
-P_Act -[hidden]right-> R_Act
-R_Act -[hidden]right-> D_Act
-D_Act -[hidden]right-> B_Act
-B_Act -[hidden]right-> A_Act
-A_Act -[hidden]right-> O_Act
-O_Act -[hidden]right-> G_Act
-G_Act -[hidden]right-> T_Act
-T_Act -[hidden]right-> U_Base
+' ==========================================
+' ASOCIACIONES HACIA LA IZQUIERDA (GRA, GRB, GRF)
+' ==========================================
+Banco -- A_Pago
 
-A_Act -right-|> O_Act
-G_Act -left-|> O_Act
+A_Cuenta -- Res
+A_Plan -- Res
+A_Pago -- Res
+A_Verif -- Adm
 
-M_Act -down-|> U_Base
-P_Act -down-|> U_Base
-R_Act -down-|> U_Base
-D_Act -down-|> U_Base
-O_Act -down-|> U_Base
-T_Act -down-|> U_Base
+B_Auth -- Usu
+B_Perf -- Usu
+B_Gest -- Adm
+B_Cons -- Adm
+B_Cons -- Dir
+B_Cons -- Gua
 
-M_Act -up-> GRC7
-P_Act -up-> GRC3
-R_Act -up-> GRC4
-R_Act -up-> GRC5
-R_Act -up-> GRC6
-D_Act -up-> GRC4
-A_Act -up-> GRC1
-A_Act -up-> GRC2
-A_Act -up-> GRC3
-A_Act -up-> GRC7
-A_Act -up-> GRC8
-A_Act -up-> GRC11
+F_Masivo -- Adm
+F_Anun -- Adm
+F_Dir -- Usu
+F_Rep -- Usu
 
-GRC13 ..> GRA1 : <<consulta resultado>>
+' Include internos de GRF
+F_Masivo ..> F_Not : <<include>>
+F_Dir ..> F_Not : <<include>>
 
-B_Act -up-> GRA4
-R_Act -up-> GRA1
-R_Act -up-> GRA2
+' ==========================================
+' ASOCIACIONES HACIA LA DERECHA (GRC, GRD, GRE)
+' ==========================================
+Prop -- C_Gest
+Prop -- C_Cons
+Prop -- C_Agenda
+Res -- C_Cons
+Res -- C_Agenda
+Dir -- C_Cons
+Adm -- C_Gest
+Adm -- C_Inc
+Adm -- C_Rep
+Mant -- C_Inc
 
-R_Act -up-> GRE3
-U_Base -up-> GRE5
-O_Act -up-> GRE6
-A_Act -up-> GRE8
-G_Act -up-> GRE1
-G_Act -up-> GRE7
+Res -- D_Disp
+Res -- D_Sol
+Adm -- D_Disp
+Adm -- D_Hor
+Adm -- D_Rev
 
-package "GRD - Reservas" as P_GRD {
-  usecase "GRD-CU02\nSolicitar reserva" as GRD2
-  usecase "GRD-CU04\nConfigurar disp." as GRD4
-  usecase "GRD-CU00\nResolver reserva" as GRD0
+Res -- E_Prog
+Res -- E_Hist
+Gua -- E_Ctrl
+Gua -- E_Hist
+Gua -- E_Alert
+Adm -- E_Hist
+Adm -- E_Parq
+Adm -- E_Alert
 
-  usecase "GRD-CU03\nCancelar reserva" as GRD3
-  usecase "GRD-CU05\nAprobar/rechazar" as GRD5
+' ==========================================
+' LEYENDA DE INTEGRACIONES (Cero cruces)
+' ==========================================
+legend bottom
+|= Módulo |= Regla de integración principal |
+| <b>GRB</b> | Fuente oficial de identidad, roles, permisos, residencia vigente y contacto de emergencia. |
+| <b>GRA</b> | Incluye procesar pago electrónico (Entidad bancaria), actualizar saldo y notificar vía <b>GRF-CU08</b>. |
+| <b>GRC</b> | Valida condominios/unidades activas, expone restricciones físicas a GRD y recibe cobros de GRA. |
+| <b>GRD</b> | Verifica disponibilidad con restricciones de GRC y notifica cambios de estado vía <b>GRF-CU08</b>. |
+| <b>GRE</b> | Fija hora en servidor, asigna/libera parqueadero en la misma operación, audita y notifica vía <b>GRF-CU08</b>. |
+| <b>GRF</b> | Centraliza el despacho de avisos (<b>CU08</b>) para todos los módulos; la entrega no implica lectura. |
+endlegend
 
-  GRD2 -[hidden]right-> GRD4
-  GRD4 -[hidden]right-> GRD0
-  GRD3 -[hidden]right-> GRD5
-  GRD0 -[hidden]down-> GRD5
-
-  GRD3 -up-|> GRD0
-  GRD5 -up-|> GRD0
-
-  GRD2 .up.> GRC9 : <<include>>
-  GRD4 .up.> GRC9 : <<include>>
-}
-
-package "GRF - Comunicación" as P_GRF {
-  usecase "GRF-CU00\nEmitir comunicado" as GRF0
-  usecase "GRF-CU10\nEditar anuncio" as GRF10
-  usecase "GRF-CU04\nMensaje directo" as GRF4
-  usecase "GRF-CU05\nCrear reporte" as GRF5
-
-  usecase "GRF-CU01\nMsg residentes" as GRF1
-  usecase "GRF-CU02\nCom. trabajadores" as GRF2
-  usecase "GRF-CU03\nMensaje global" as GRF3
-  usecase "GRF-CU06\nModificar anuncio" as GRF6
-  usecase "GRF-CU07\nEliminar anuncio" as GRF7
-  usecase "GRF-CU08\nNotificar destino" as GRF8
-  usecase "GRF-CU09\nAdjuntar evidencia" as GRF9
-
-  GRF0 -[hidden]right-> GRF10
-  GRF10 -[hidden]right-> GRF4
-  GRF4 -[hidden]right-> GRF5
-
-  GRF1 -[hidden]right-> GRF2
-  GRF2 -[hidden]right-> GRF3
-  GRF3 -[hidden]right-> GRF6
-  GRF6 -[hidden]right-> GRF7
-  GRF7 -[hidden]right-> GRF8
-  GRF8 -[hidden]right-> GRF9
-
-  GRF0 -[hidden]down-> GRF2
-  GRF10 -[hidden]down-> GRF6
-  GRF4 -[hidden]down-> GRF8
-  GRF5 -[hidden]down-> GRF9
-
-  GRF1 -up-|> GRF0
-  GRF2 -up-|> GRF0
-  GRF3 -up-|> GRF0
-
-  GRF6 -up-|> GRF10
-  GRF7 -up-|> GRF10
-
-  GRF0 .down.> GRF8 : <<include>>
-  GRF4 .down.> GRF8 : <<include>>
-  GRF5 <.down. GRF9 : <<extend>>
-}
-
-GRC10 ..> GRF0 : <<solicita aviso>>
-
-package "GRB - Usuarios, Acceso y Roles" as P_GRB {
-  usecase "GRB-CU02\nGestionar usuarios" as GRB2
-  usecase "GRB-CU01\nAutenticarse" as GRB1
-  usecase "GRB-CU03\nConsultar perfil/rol" as GRB3
-
-  GRB2 -[hidden]right-> GRB1
-  GRB1 -[hidden]right-> GRB3
-}
-
-R_Act -down-> GRD2
-R_Act -down-> GRD3
-A_Act -down-> GRD4
-A_Act -down-> GRD0
-
-A_Act -down-> GRF0
-A_Act -down-> GRF10
-U_Base -down-> GRF4
-U_Base -down-> GRF5
-
-A_Act -down-> GRB2
-U_Base -down-> GRB1
-U_Base -down-> GRB3
 @enduml
