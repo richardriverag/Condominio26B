@@ -1,0 +1,136 @@
+@startuml
+
+!pragma layout smetana
+!include <C4/C4_Component>
+
+SHOW_PERSON_OUTLINE()
+
+skinparam dpi 155
+skinparam nodesep 65
+skinparam ranksep 95
+
+title Condominio26B · GRA · Pagos y Finanzas (C4 · Nivel 3)
+
+' ==========================================
+' PERSONAS
+' ==========================================
+
+Person(res, "Residente")
+
+Person(adm, "Administrador")
+
+' ==========================================
+' CONTENEDORES RELACIONADOS
+' ==========================================
+
+Container(app, "Aplicación móvil", "Android · Kotlin", "Presenta las opciones de pago y revisión según los permisos del usuario.")
+
+ContainerDb(db, "Base de datos", "Cloud Firestore", "Conserva obligaciones, planes, solicitudes y movimientos aplicados.")
+
+ContainerDb(files, "Archivos", "Cloud Storage for Firebase", "Guarda evidencias y comprobantes.")
+
+' ==========================================
+' SISTEMA EXTERNO
+' ==========================================
+
+System_Ext(bank, "Simulador bancario", "Procesa operaciones electrónicas de prueba.")
+
+' ==========================================
+' BACKEND DE CONDOMINIO26B
+' ==========================================
+
+Container_Boundary(api, "Backend de Condominio26B · Cloud Functions for Firebase") {
+
+    ' --------------------------------------
+    ' COMPONENTES DE OTROS MÓDULOS
+    ' --------------------------------------
+
+    Component(grb, "Usuarios y acceso · GRB", "IControlAcceso", "Identifica al usuario y comprueba permisos por unidad y condominio.")
+
+    Component(grc, "Inmuebles · GRC", "IInmuebles", "Valida el condominio y la unidad.")
+
+    Component(grf, "Comunicación · GRF", "IComunicacion", "Gestiona el envío de notificaciones.")
+
+    ' --------------------------------------
+    ' COMPONENTES DE PAGOS Y FINANZAS
+    ' --------------------------------------
+
+    Component(pagos, "Gestión de pagos", "GRA · GestorPagos", "Registra solicitudes y planes de cuotas. Consulta saldos y el estado de cada trámite.")
+
+    Component(hist, "Historial de pagos", "GRA · ConsultaHistorial", "Recupera los pagos aplicados del residente en la unidad seleccionada.")
+
+    Component(conc, "Verificación y conciliación", "GRA · ConciliadorPagos", "Verifica efectivo y transferencias, confirma tarjetas y resuelve diferencias.")
+
+    Component(avisos, "Avisos de pago", "GRA · GestorAvisos", "Genera recordatorios automáticos y comunica el resultado de cada pago.")
+
+    Component(datos, "Persistencia financiera", "GRA · Firebase Admin SDK", "Consulta registros y actualiza saldo, movimiento y estado en una sola transacción.")
+
+}
+
+' ==========================================
+' PERSONAS Y APLICACIÓN MÓVIL
+' ==========================================
+
+Rel_D(res, app, "Paga y consulta su cuenta")
+
+Rel_D(adm, app, "Revisa efectivo y transferencias")
+
+' ==========================================
+' APLICACIÓN MÓVIL Y BACKEND
+' ==========================================
+
+Rel_D(app, pagos, "Solicita operaciones con token", "HTTPS")
+
+' ==========================================
+' USUARIOS E INMUEBLES
+' ==========================================
+
+Rel_L(pagos, grb, "Comprueba permisos")
+
+Rel_R(pagos, grc, "Valida unidad")
+
+' ==========================================
+' GESTIÓN DE PAGOS
+' ==========================================
+
+Rel_D(pagos, hist, "Solicita historial autorizado")
+
+Rel_D(pagos, conc, "Remite pagos y decisiones")
+
+Rel_D(pagos, datos, "Gestiona cuenta y planes")
+
+' ==========================================
+' HISTORIAL DE PAGOS
+' ==========================================
+
+Rel_D(hist, datos, "Filtra por pagador y unidad")
+
+' ==========================================
+' VERIFICACIÓN Y CONCILIACIÓN
+' ==========================================
+
+Rel_L(conc, datos, "Aplica el pago una sola vez")
+
+Rel_D(conc, bank, "Cobra, consulta\ny devuelve", "HTTPS · IBanco")
+
+Rel_U(bank, conc, "Informa resultados", "HTTPS")
+
+' ==========================================
+' PERSISTENCIA Y ARCHIVOS
+' ==========================================
+
+Rel_D(datos, db, "Lee y escribe", "Admin SDK")
+
+Rel_D(conc, files, "Gestiona respaldos", "Admin SDK")
+
+' ==========================================
+' AVISOS Y NOTIFICACIONES
+' ==========================================
+
+Rel_D(conc, avisos, "Informa el resultado")
+
+Rel_L(avisos, datos, "Consulta vencimientos")
+
+Rel_D(avisos, grf, "Solicita el envío")
+
+@enduml
