@@ -11,6 +11,6 @@ GRC: [Mockups de Gestión de Inmuebles - móvil (Grupo GRC-3)](https://www.figma
 
 GRD: [https://www.figma.com/design/Q8PCtzfMO0HBIrqEhJUBS0/Sin-t%C3%ADtulo?node-id=0-1&amp;t=FDv4LNTBtI7kMcYP-1](https://www.figma.com/design/Q8PCtzfMO0HBIrqEhJUBS0/Sin-t%C3%ADtulo?node-id=0-1&t=FDv4LNTBtI7kMcYP-1)
 
-GRE: [https://www.figma.com/make/dmXCd7MzTv984QM5Db70i9/GRE-Check-in-Wireframe?t=zxHkH6YyN2sKNvaA-1](https://www.figma.com/make/dmXCd7MzTv984QM5Db70i9/GRE-Check-in-Wireframe?t=zxHkH6YyN2sKNvaA-1)
+GRE: https://www.figma.com/make/dmXCd7MzTv984QM5Db70i9/GRE-Check-in-Wireframe?t=PU3bPUypI0M9rL8W-1 
 
 GRF: [www.figma.com/design/NAu9PE1Fo0hsArarjCOBcj/GRF-COMUNICATION?node-id=0-1&amp;t=CekQ3OrrDZ0cDhFn-1](https://www.figma.com/design/NAu9PE1Fo0hsArarjCOBcj/GRF-COMUNICATION?node-id=0-1&t=CekQ3OrrDZ0cDhFn-1)
