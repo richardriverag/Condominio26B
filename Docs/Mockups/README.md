@@ -2,7 +2,7 @@
 
 Directorio destinado a almacenar los mockups del proyecto.
 
-GRA: [Mockups de Pagos y Finanzas - móvil (Grupo GRA)](https://www.figma.com/design/Kf5nrODEdczftUxc4CFk9b/Sin-t%C3%ADtulo?node-id=5-2&t=L3ttlS2rEEmfEFYz-1)
+GRA: [Mockups de Pagos y Finanzas - móvil (Grupo GRA)](https://www.figma.com/design/Kf5nrODEdczftUxc4CFk9b/Mockups_GRA?node-id=5-2&t=D2pTObFVNMWLujEe-1)
 
 GRB: [Mockups de Gestión de Usuarios - móvil (Grupo GRB)](https://www.figma.com/design/DOGY0bRdBraH1zgTaT0yme/Untitled?node-id=1-2&t=BIt9ZCmLgOalZtE2-1)
 
