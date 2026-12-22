@@ -36,3 +36,13 @@ nbproject/private/
 *.tmp
 .DS_Store
 Thumbs.db
+
+
+# Configuración local de NetBeans
+/Codigo/Condominio26B/nbactions.xml
+
+# Archivos físicos y respaldos de SQL Server
+*.mdf
+*.ldf
+*.ndf
+*.bak
