@@ -1,7 +1,7 @@
-@startuml
-' Condominio26B | Revisión sobre main 5f93c99 | Archivo autónomo, UTF-8.
+@startuml GRF_Comunicacion
+' Condominio26B | Alineado con GRB (condominio único y roles dinámicos) | UTF-8.
 ' Los estereotipos GRA-GRF identifican al módulo que define el tipo.
-' Id = String. Instante = fecha y hora. Dinero = importe decimal y moneda.
+' Id = String. Instante = fecha y hora.
 top to bottom direction
 hide empty members
 hide circle
@@ -33,9 +33,10 @@ skinparam legendFontColor #294658
 skinparam padding 1
 skinparam svgLinkTarget _blank
 skinparam dpi 150
+
 title GRF   /   Comunicación y notificaciones     ·     Condominio26B
 
-' Fila 1
+' Fila 1: Contratos con GRB, puerto de despacho y estado
 class Usuario <<GRB>> #E6F7F0;line:30846E {
   - id : Id {readOnly}
   - cedula : String {unique}
@@ -50,21 +51,18 @@ class Usuario <<GRB>> #E6F7F0;line:30846E {
 interface IControlAcceso <<GRB>> #EEEAFE;line:7656AC {
   + usuarioActual() : Usuario
   + estaActivo(userId : Id) : Boolean
-  + tienePermiso(userId : Id, cod : String, condId : Id) : Boolean
-  + esAdminDeCondominio(userId : Id, condId : Id) : Boolean
+  + tienePermiso(userId : Id, cod : String) : Boolean
+  + esAdministrador(userId : Id) : Boolean
   + esResidenteDeUnidad(userId : Id, unidadId : Id) : Boolean
-  + esResidenteDeCondominio(userId : Id, condId : Id) : Boolean
 }
 
-interface IDirectorio <<GRB>> #EEEAFE;line:7656AC {
-  + activos(condId : Id) : Set<Id>
-  + residentes(condId : Id) : Set<Id>
-  + trabajadores(condId : Id) : Set<Id>
-  + guardias(condId : Id) : Set<Id>
+interface IDirectorio <<GRB · propuesto>> #EEEAFE;line:7656AC {
+  + activos() : Set<Id>
+  + usuariosPorRol(rol : String) : Set<Id>
   + residentesDeUnidad(unidadId : Id) : Set<Id>
 }
 
-interface ICanales <<GRB>> #EEEAFE;line:7656AC {
+interface ICanales <<GRB · propuesto>> #EEEAFE;line:7656AC {
   + canalesDe(id : Id) : Set<Canal>
   + enSilencio(id : Id, momento : Instante) : Boolean
   + destino(id : Id, canal : Canal) : String
@@ -81,7 +79,7 @@ enum Estado #FFF3D8;line:BB8226 {
   FALLIDA
 }
 
-' Fila 2
+' Fila 2: Controladores, contrato público y núcleo de envío
 class ComunicacionController <<control>> #ECF3FF;line:3B69AF {
   + enviar(solicitud : SolicitudComunicacion) : ResultadoEnvio
   + bandeja() : List<Notificacion>
@@ -91,7 +89,7 @@ class ComunicacionController <<control>> #ECF3FF;line:3B69AF {
 
 class PoliticaAcceso <<control>> #ECF3FF;line:3B69AF {
   + autorizar(s : SolicitudComunicacion)
-  + autorizarAccion(cod : String, condId : Id)
+  + autorizarAccion(cod : String)
   + resolverDestinatarios(s : SolicitudComunicacion) : Set<Id>
 }
 
@@ -107,7 +105,6 @@ class Distribucion <<control>> #ECF3FF;line:3B69AF {
 
 class RegistroComunicacion #E6F7F0;line:30846E {
   - id : Id
-  - condominioId : Id
   - claveEvento : String {unique}
   - remitenteId : Id [0..1]
   - moduloOrigen : ModuloOrigen
@@ -127,7 +124,7 @@ class Notificacion #E6F7F0;line:30846E {
   + registrarFallo()
 }
 
-' Fila 3
+' Fila 3: Gestión de tablón, DTOs, repositorio y estrategia
 class GestionAnuncios <<control>> #ECF3FF;line:3B69AF {
   + modificar(id : Id, titulo : String, texto : String)
   + eliminar(id : Id, confirmado : Boolean)
@@ -140,7 +137,6 @@ class GestionReportes <<control>> #ECF3FF;line:3B69AF {
 
 class SolicitudComunicacion <<GRF>> #F5F7FA;line:758CA4 {
   + claveEvento : String {readOnly}
-  + condominioId : Id {readOnly}
   + tipo : Tipo {readOnly}
   + texto : String {readOnly}
   + destinatarios : Set<Id> {readOnly}
@@ -162,10 +158,9 @@ interface Comunicacion <<GRF>> #EEEAFE;line:7656AC {
   + generarContenido() : String
 }
 
-' Fila 4
+' Fila 4: Entidades de tablón, Tipo y estrategias concretas
 class AnuncioGeneral #E6F7F0;line:30846E {
   - id : Id
-  - condominioId : Id
   - titulo : String
   - texto : String
   - estado : EstadoAnuncio
@@ -176,7 +171,6 @@ class AnuncioGeneral #E6F7F0;line:30846E {
 class Reporte #E6F7F0;line:30846E {
   - id : Id
   - autorId : Id
-  - condominioId : Id
   - texto : String
   - fecha : Instante
   - estado : EstadoReporte
@@ -213,12 +207,18 @@ class ComunicadoTrabajador #E6F7F0;line:30846E {
 }
 
 class MensajeGlobal #E6F7F0;line:30846E {
-  - condominioId : Id
   - texto : String
   + generarContenido() : String
 }
 
-' Fila 5
+' Fila 5: Estados, Canal, Evidencia y estrategias restantes
+enum Canal #FFF3D8;line:BB8226 {
+  EMAIL
+  SMS
+  PUSH
+  APP
+}
+
 enum EstadoAnuncio #FFF3D8;line:BB8226 {
   ACTIVO
   MODIFICADO
@@ -256,7 +256,9 @@ class AvisoAutomatico #E6F7F0;line:30846E {
 
 ' Relaciones del modelo
 IControlAcceso .left.> Usuario
+ICanales ..> Canal
 IComunicacion ..> SolicitudComunicacion
+IComunicacion ..> ResultadoEnvio
 ComunicacionController .right.> IComunicacion
 ComunicacionController ..> GestionAnuncios
 ComunicacionController ..> GestionReportes
@@ -268,7 +270,6 @@ Distribucion .up.> ICanales
 Distribucion .up.> DespachadorNotificaciones
 Distribucion .right.> RegistroComunicacion
 Distribucion ..> RepositorioComunicaciones
-IComunicacion ..> ResultadoEnvio
 SolicitudComunicacion ..> Tipo
 RegistroComunicacion "1" *-right- "1..*" Notificacion
 RegistroComunicacion "1" --> "1" Comunicacion
@@ -304,6 +305,7 @@ Reporte -[hidden]right- Tipo
 Tipo -[hidden]right- MensajeResidente
 MensajeResidente -[hidden]right- ComunicadoTrabajador
 ComunicadoTrabajador -[hidden]right- MensajeGlobal
+Canal -[hidden]right- EstadoAnuncio
 EstadoAnuncio -[hidden]right- EstadoReporte
 EstadoReporte -[hidden]right- Evidencia
 Evidencia -[hidden]right- AlmacenEvidencia
@@ -325,7 +327,7 @@ MensajeGlobal -[hidden]down- AvisoAutomatico
 legend bottom center
   <b>GRF</b>     <back:#E6F7F0> Dominio </back>     <back:#ECF3FF> Control </back>     <back:#EEEAFE> Interfaz </back>     <back:#F5F7FA> Datos </back>     <back:#FFF3D8> Estado </back>     ·     «GR…» identifica al grupo responsable.
   GRF registra el evento una vez y crea una notificación por destinatario activo. La aceptación del envío no implica lectura.
-  GRB determina permisos, audiencia y preferencias. Los avisos automáticos se identifican por módulo, condominio y clave de evento.
+  Condominio único alineado con GRB. GRB determina permisos y roles dinámicos; los contratos «propuesto» están pendientes de acuerdo.
   El reporte admite evidencia opcional. Solo un administrador puede modificar anuncios o retirarlos con confirmación.
 endlegend
 @enduml
