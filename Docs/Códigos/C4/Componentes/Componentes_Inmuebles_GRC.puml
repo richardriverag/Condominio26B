@@ -9,7 +9,7 @@ title Condominio26B · GRC · Gestión de Inmuebles (C4 · Nivel 3 — Component
 Person(admin, "Administrador / Directiva", "Administra condominios, edificios, unidades, propiedad, estados físicos, incidencias y reportes.")
 Person(propietario, "Propietario / Residente", "Consulta catálogo, ficha, servicios y normas; agenda unidades privativas.")
 
-Container_Boundary(grc_mod, "Módulo GRC — Aplicación de escritorio [Java 26 · Swing · NetBeans · Maven · MVC]") {
+Container_Boundary(grc_mod, "Módulo GRC — Aplicación de escritorio [Java 25 · Swing · NetBeans · Maven · MVC]") {
     Component(v_admin, "Vistas de administración", "Java Swing · Vista", "CatalogoPanel, PropiedadPanel, IncidenciaPanel, HistorialPanel")
     Component(v_ag, "AgendaPanel", "Java Swing · Vista", "Agendar, cancelar o reprogramar unidades privativas")
     Component(c_cat, "ControlCatalogo", "Java · Controlador", "Crea el inventario y los espacios; administra unidades (CU01, 02, 04, 11)")
