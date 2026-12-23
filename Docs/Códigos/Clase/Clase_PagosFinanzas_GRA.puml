@@ -279,7 +279,7 @@ interface IControlAcceso <<GRB>> #EFEAFF {
 }
 interface IInmuebles <<GRC>> #EFEAFF {
 +condominioActivo(id : Id) : Boolean
-+unidadActiva(unidadId : Id, condId : Id) : Boolean
++unidadActiva(unidadId : Id) : Boolean
 }
 interface IBanco #EFEAFF {
 +solicitarCobro(pagoId : Id, importe : Dinero) : Id
@@ -292,7 +292,6 @@ interface IComunicacion #EFEAFF {
 }
 class SolicitudComunicacion <<DTO>> #F3F6FA {
 +claveEvento : String
-+condominioId : Id
 +tipo : Tipo
 +texto : String
 +destinatarios : Set<Id>
@@ -324,6 +323,32 @@ ConciliadorPagos ..> MovimientoAplicado : aplica
 ConciliadorPagos ..> Obligacion : actualiza saldo
 SolicitudPago "1" -- "0..*" Devolucion : origina
 ' HU-A06 conserva la trazabilidad. Quitar la siguiente linea para ver la clase.
+
+interface IPagosGRA <<GRA>> #EFEAFF {
++procesarCobro(orden : OrdenCobro) : Id
++consultarResultado(operacionId : Id) : ResultadoCobro
+}
+
+class OrdenCobro <<DTO>> #F3F6FA {
++agendaId : Id {readOnly}
++unidadId : Id {readOnly}
++responsableId : Id {readOnly}
++importe : Dinero {readOnly}
++claveUnica : String {readOnly}
+}
+
+class ResultadoCobro <<DTO>> #F3F6FA {
++operacionId : Id {readOnly}
++agendaId : Id {readOnly}
++estado : EstadoCobro {readOnly}
++importe : Dinero {readOnly}
++referencia : String {readOnly}
++motivo : String [0..1] {readOnly}
+}
+
+GestorPagos .up.|> IPagosGRA
+IPagosGRA .up.> OrdenCobro
+IPagosGRA .up.> ResultadoCobro
 hide EntradaAuditoria
 ConciliadorPagos .up.> IControlAcceso
 IControlAcceso .left.> Usuario
