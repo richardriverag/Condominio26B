@@ -3,38 +3,32 @@
 !include <C4/C4_Context>
 SHOW_PERSON_OUTLINE()
 skinparam dpi 155
-skinparam nodesep 90
-skinparam ranksep 125
+skinparam nodesep 100
+skinparam ranksep 135
 title Condominio26B · Contexto del sistema (C4 · Nivel 1)
 
 Person(prop, "Propietario", "Es titular de una o varias unidades.")
 Person(res, "Residente", "Habita una unidad del condominio.")
 Person(adm, "Administrador", "Coordina la operación del condominio.")
 Person(dir, "Miembro de la directiva", "Participa en la gestión del condominio.")
-Person(gua, "Guardia", "Controla el ingreso de visitantes.")
-Person(man, "Personal de mantenimiento", "Atiende daños en los inmuebles.")
+Person(gua, "Guardia", "Controla el acceso de visitantes.")
+Person(man, "Personal de mantenimiento", "Atiende incidencias en los inmuebles.")
 Person(tra, "Trabajador", "Forma parte del equipo operativo.")
 
-System(c26, "Condominio26B", "Centraliza usuarios, inmuebles, pagos, reservas, visitas y comunicaciones.")
-System_Ext(auth, "Servicio de autenticación", "Verifica la identidad de los usuarios.")
-System_Ext(bank, "Simulador bancario", "Procesa operaciones electrónicas de prueba.")
-System_Ext(push, "Servicio de notificaciones", "Entrega avisos a los dispositivos móviles.")
+' GRB recupera la clave mediante preguntas de seguridad. GRF entrega avisos internos.
+System(c26, "Condominio26B", "Gestiona usuarios, inmuebles, pagos y finanzas, reservas, visitas y comunicaciones internas.")
+System_Ext(bank, "Simulador bancario", "Representa a la entidad bancaria con operaciones de prueba.")
 
 Rel_D(prop, c26, "Consulta propiedades\ny gestiona su agenda")
-Rel_D(res, c26, "Consulta deudas, paga,\nreserva y programa visitas")
-Rel_D(adm, c26, "Gestiona usuarios, inmuebles\ny reservas. Verifica pagos")
-Rel_R(dir, c26, "Consulta inmuebles\ny catálogo")
+Rel_D(res, c26, "Consulta saldos, paga,\nreserva y agenda visitas")
+Rel_D(adm, c26, "Administra accesos, verifica\npagos y gestiona reservas")
+Rel_R(dir, c26, "Consulta el catálogo\nde inmuebles")
 Rel_U(gua, c26, "Registra visitas")
-Rel_U(man, c26, "Registra reparaciones\ne incidencias")
-Rel_U(tra, c26, "Consulta avisos\ny envía mensajes")
-
-Rel_U(c26, auth, "Solicita autenticación")
-Rel_R(c26, bank, "Solicita cobros\ny devoluciones")
+Rel_U(man, c26, "Actualiza incidencias\ny reparaciones")
+Rel_U(tra, c26, "Consulta avisos\ny reporta novedades")
+Rel_R(c26, bank, "Solicita cobros, consultas\ny devoluciones")
 Rel_L(bank, c26, "Informa resultados\ny acreditaciones")
-Rel_D(c26, push, "Solicita notificaciones")
 
-Lay_R(adm, auth)
-Lay_R(tra, push)
 Lay_R(prop, res)
 Lay_R(res, adm)
 Lay_R(gua, man)

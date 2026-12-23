@@ -2,8 +2,9 @@
 !pragma layout smetana
 !include <C4/C4_Container>
 SHOW_PERSON_OUTLINE()
-skinparam dpi 155
-skinparam nodesep 78
+skinparam dpi 170
+skinparam packageTitleAlignment center
+skinparam nodesep 135
 skinparam ranksep 130
 title Condominio26B · Contenedores (C4 · Nivel 2)
 
@@ -16,33 +17,25 @@ Person(man, "Personal de\nmantenimiento")
 Person(tra, "Trabajador")
 
 System_Boundary(c26, "Condominio26B") {
-    Container(app, "Aplicación móvil", "Android · Kotlin", "Presenta las funciones de los seis módulos según los permisos del usuario.")
-    Container(api, "Backend de Condominio26B", "Cloud Functions for Firebase", "Verifica permisos y ejecuta las reglas de negocio de los seis módulos.")
-    ContainerDb(db, "Base de datos", "Cloud Firestore", "Guarda usuarios, roles, inmuebles, pagos, reservas, visitas y comunicaciones.")
-    ContainerDb(files, "Archivos", "Cloud Storage for Firebase", "Conserva evidencias de pago, comprobantes, fotografías y adjuntos.")
+    Container(app, "Aplicación de escritorio", "Java 21 · Swing", "Presenta los seis módulos y envía las solicitudes del usuario a la API.")
+    Container(api, "Backend de Condominio26B", "Java 21 · Spring Boot", "Aplica reglas y permisos, gestiona la recuperación por preguntas de seguridad y los avisos internos.")
+    ContainerDb(files, "Archivos compartidos", "Azure Blob Storage", "Conserva comprobantes, fotografías y evidencias.")
+    ContainerDb(db, "condominioB", "Azure SQL Database", "Centraliza los datos de los seis módulos. Guarda las referencias de los adjuntos.")
 }
+System_Ext(bank, "Simulador bancario", "Simula pagos, acreditaciones y devoluciones con datos ficticios.")
 
-System_Ext(auth, "Firebase Authentication", "Autentica usuarios y emite tokens de identidad.")
-System_Ext(push, "Firebase Cloud Messaging", "Entrega notificaciones a los dispositivos.")
-System_Ext(bank, "Simulador bancario", "Simula cobros, acreditaciones y devoluciones.")
-
-Rel_D(prop, app, "Consulta propiedades\ny gestiona su agenda")
+Rel_D(prop, app, "Consulta inmuebles\ny gestiona su agenda")
 Rel_D(res, app, "Paga, reserva y\nprograma visitas")
-Rel_D(dir, app, "Consulta inmuebles\ny catálogo")
-Rel_D(adm, app, "Gestiona usuarios y\nverifica pagos")
+Rel_D(dir, app, "Consulta el catálogo\nde inmuebles")
+Rel_D(adm, app, "Gestiona usuarios\ny verifica pagos")
 Rel_D(gua, app, "Registra visitas")
-Rel_D(man, app, "Registra reparaciones\ne incidencias")
-Rel_D(tra, app, "Consulta avisos y\nenvía mensajes")
+Rel_D(man, app, "Actualiza incidencias\ny reparaciones")
+Rel_D(tra, app, "Consulta avisos y\nreporta novedades")
 
-Rel_L(app, auth, "Inicia sesión", "Firebase SDK")
-Rel_L(api, auth, "Verifica tokens de identidad", "Admin SDK")
-Rel_D(app, api, "Solicita operaciones con token", "HTTPS")
-Rel_D(api, db, "Consulta y actualiza datos", "Admin SDK")
-Rel_D(api, files, "Gestiona archivos", "Admin SDK")
-Rel_D(api, bank, "Solicita cobros, consultas\ny devoluciones", "HTTPS")
-Rel_U(bank, api, "Notifica resultados\ny acreditaciones", "HTTPS")
-Rel_R(api, push, "Solicita notificaciones", "Admin SDK")
-Rel_U(push, app, "Entrega avisos", "FCM")
-
-footer **Herramientas**   Android Studio · Desarrollo móvil    |    Figma · Prototipos    |    GitHub · Control de versiones
+Rel_D(app, api, "Solicita operaciones", "HTTPS · JSON")
+Rel_D(api, files, "Guarda y lee adjuntos", "Azure SDK · HTTPS")
+Rel_D(api, db, "Lee y actualiza datos", "JDBC · TLS · TCP 1433")
+Rel_D(api, bank, "Solicita cobros,\nconsultas y\ndevoluciones", "REST · HTTPS")
+Rel_U(bank, api, "Devuelve resultados\ny acreditaciones", "HTTPS · JSON")
+footer **Administración**   SQL Server Management Studio     |     **Prototipos**   Figma     |     **Versiones**   GitHub
 @enduml
