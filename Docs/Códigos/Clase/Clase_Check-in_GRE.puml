@@ -1,189 +1,337 @@
-@startuml "Condominio26B Módulo GRE Diagrama de Código: ControlGarita"
-title Condominio26B · Módulo GRE · Diagrama de Código: ControlGarita (C4 · Nivel 4)
+@startuml "Condominio26B_GRE_Diagrama_Clases"
+title GRE / Check-in y control de visitas · Condominio26B
 
 top to bottom direction
+hide empty members
+hide circle
 skinparam shadowing false
 skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
+skinparam packageTitleAlignment left
+skinparam roundCorner 7
 skinparam linetype polyline
-skinparam nodesep 35
-skinparam ranksep 50
+skinparam nodesep 46
+skinparam ranksep 58
+skinparam padding 4
+skinparam defaultFontName Segoe UI
+skinparam defaultFontSize 12
+skinparam classFontSize 13
+skinparam classFontStyle bold
+skinparam classFontColor #12324A
+skinparam classAttributeFontColor #1F3B4A
+skinparam classAttributeFontSize 12
+skinparam stereotypeFontSize 11
+skinparam stereotypeFontColor #476681
+skinparam ArrowColor #47657B
+skinparam ArrowFontColor #314D5E
+skinparam ArrowFontSize 11
+skinparam ArrowThickness 1.15
+skinparam TitleFontSize 19
+skinparam TitleFontColor #133952
+skinparam legendBackgroundColor #F4F8FB
+skinparam legendBorderColor #C4D4DF
+skinparam legendFontSize 12
+skinparam legendFontColor #294658
+skinparam dpi 150
 
+skinparam package {
+  BorderColor #A9BAC9
+  FontColor #173C55
+  FontStyle bold
+}
 skinparam class {
-  BackgroundColor #E8F5E9
-  BorderColor #2E7D32
-  BackgroundColor<<control>> #E3F2FD
-  BorderColor<<control>> #1565C0
+  BackgroundColor #E6F7F0
+  BorderColor #30846E
+  BackgroundColor<<control>> #ECF3FF
+  BorderColor<<control>> #3B69AF
+  BackgroundColor<<datos>> #F5F7FA
+  BorderColor<<datos>> #758CA4
+  BackgroundColor<<GRF>> #F5F7FA
+  BorderColor<<GRF>> #758CA4
+  BackgroundColor<<repositorio>> #EEEAFE
+  BorderColor<<repositorio>> #7656AC
 }
 skinparam interface {
-  BackgroundColor #F3E5F5
-  BorderColor #6A1B9A
+  BackgroundColor #EEEAFE
+  BorderColor #7656AC
 }
 skinparam enum {
-  BackgroundColor #FFF8E1
-  BorderColor #E65100
+  BackgroundColor #FFF3D8
+  BorderColor #BB8226
 }
 
-' ==================== 1. INTERFACES (PUERTOS Y CONTRATOS) ====================
-package "Contratos externos e interfaces de GRE" {
+' ==================== 01 · CONTRATOS EXTERNOS ====================
+package "01 · Contratos externos (GRB · GRC · GRF)" as P1 #F5F3FD {
+  class Usuario <<GRB>> {
+    - id : Id {readOnly}
+    - cedula : String {unique}
+    - nombre : String
+    - email : String {unique}
+    - telefono : String
+    - estado : EstadoUsuario
+    + estaActivo() : Boolean
+    + actualizarDatos(nombre : String, tel : String)
+  }
+
   interface IControlAcceso <<GRB>> {
     + usuarioActual() : Usuario
     + estaActivo(userId : Id) : Boolean
-    + tienePermiso(userId : Id, cod : String, condId : Id) : Boolean
-    + esAdminDeCondominio(userId : Id, condId : Id) : Boolean
+    + tienePermiso(userId : Id, cod : String) : Boolean
+    + esAdministrador(userId : Id) : Boolean
     + esResidenteDeUnidad(userId : Id, unidadId : Id) : Boolean
-    + esResidenteDeCondominio(userId : Id, condId : Id) : Boolean
   }
 
-  interface IContactoVisita <<GRB>> {
-    + contactoEmergencia(id : Id) : ContactoEmergencia?
+  interface IDirectorio <<GRB>> {
+    + activos() : Set<Id>
+    + usuariosPorRol(rol : String) : Set<Id>
+    + residentesDeUnidad(unidadId : Id) : Set<Id>
   }
 
   interface IInmuebles <<GRC>> {
-    + condominioActivo(id : Id) : Boolean
-    + unidadActiva(unidadId : Id, condId : Id) : Boolean
-    + espacio(id : Id) : EspacioComun
+    + unidadActiva(unidadId : Id) : Boolean
   }
 
   interface IComunicacion <<GRF>> {
     + enviar(solicitud : SolicitudComunicacion) : ResultadoEnvio
   }
 
+  class SolicitudComunicacion <<GRF>> <<datos>> {
+    + claveEvento : String {readOnly}
+    + tipo : Tipo {readOnly}
+    + texto : String {readOnly}
+    + destinatarios : Set<Id> {readOnly}
+    + referencia : String [0..1] {readOnly}
+  }
+
+  class ResultadoEnvio <<GRF>> <<datos>> {
+    + comunicacionId : Id {readOnly}
+    + contenido : String {readOnly}
+    + fecha : Instante {readOnly}
+  }
+}
+
+' ==================== 02 · INTERFACES DE GRE ====================
+package "02 · Interfaces y puertos de GRE" as P2 #F5F3FD {
   interface IRelojServidor <<GRE>> {
     + ahora() : Instante
   }
+
+  interface IRepositorioCheckin <<GRE>> {
+    + guardarIngreso(ingreso : RegistroIngreso)
+    + buscarIngreso(id : Id) : RegistroIngreso [0..1]
+    + ingresosActivos() : List<RegistroIngreso>
+    + guardarVisita(visita : VisitaProgramada)
+    + buscarVisita(id : Id) : VisitaProgramada [0..1]
+    + visitasVigentes(unidadId : Id, ahora : Instante) : List<VisitaProgramada>
+  }
 }
 
-' ==================== 2. CONTROLADORES ====================
-package "Componentes de Control (GRE)" {
-  class ControlGarita <<control>> {
-    + registrarEntrada(datos : DatosIngreso) : RegistroIngreso
-    + confirmarProgramada(visitaId : Id) : RegistroIngreso
-    + registrarSalida(ingresoId : Id) : Unit
-    + programar(visita : VisitaProgramada) : Unit
-    + cancelarProgramada(visitaId : Id) : Unit
-    + contacto(residenteId : Id) : ContactoEmergencia?
+' ==================== 03 · CONTROLADORES Y SERVICIOS ====================
+package "03 · Controladores y servicios de GRE" as P3 #EFF6FD {
+  class PoliticaAccesoGRE <<control>> {
+    + autorizarGuardia() : Id
+    + autorizarResidenteUnidad(unidadId : Id) : Id
+    + autorizarAdministrador() : Id
+    + validarUnidadActiva(unidadId : Id)
   }
 
-  class PoliticaAccesoGRE <<control>> {
-    + validarDestino(condId : Id, unidadId : Id, residenteId : Id) : Unit
-    + puedeConsultar(actorId : Id, unidadId : Id) : Boolean
+  class ControlGarita <<control>> {
+    + registrarIngresoDirecto(datos : DatosIngreso) : RegistroIngreso
+    + registrarIngresoConVisita(visitaId : Id, datos : DatosIngreso) : RegistroIngreso
+    + registrarSalida(ingresoId : Id)
+    + programarVisita(datos : DatosVisita) : VisitaProgramada
+    + cancelarVisita(visitaId : Id, motivo : String)
+    + consultarBitacora(filtro : FiltroBitacora) : List<RegistroIngreso>
   }
 
   class GestionParqueadero <<control>> {
-    + configurarLimite(condId : Id, maximo : Int) : Unit
-    + asignar(ingresoId : Id, plazaId : Id) : Unit
-    + liberar(ingresoId : Id) : Unit
+    + asignarCupo(ingresoId : Id, placa : String) : AsignacionParqueadero
+    + liberarCupo(ingresoId : Id, ahora : Instante)
+    + disponibles() : List<ParqueaderoVisita>
+    + configurarLimite(maximo : int)
   }
 
   class AvisosVisita <<control>> {
-    + notificarLlegada(ingreso : RegistroIngreso) : Unit
-    + recordarVisita(visita : VisitaProgramada) : Unit
-    + difundirAlerta(alerta : AlertaEmergencia) : Unit
+    + notificarLlegada(ingreso : RegistroIngreso)
+    + emitirAlertaEmergencia(tipo : TipoAlerta, descripcion : String) : AlertaEmergencia
+    + claveEvento(entidadId : Id, evento : String) : String
+  }
+
+  class DatosIngreso <<datos>> {
+    + cedula : String
+    + nombre : String
+    + telefono : String [0..1]
+    + unidadDestinoId : Id
+    + motivo : String
+    + placaVehiculo : String [0..1]
+    + requiereParqueadero : Boolean
+  }
+
+  class DatosVisita <<datos>> {
+    + unidadId : Id
+    + nombreVisitante : String
+    + cedulaVisitante : String [0..1]
+    + inicioValidez : Instante
+    + finValidez : Instante
+    + placaVehiculo : String [0..1]
+  }
+
+  class FiltroBitacora <<datos>> {
+    + unidadId : Id [0..1]
+    + desde : Instante [0..1]
+    + hasta : Instante [0..1]
+    + estado : EstadoIngreso [0..1]
   }
 }
 
-' ==================== 3. DOMINIO: INGRESOS, VISITAS Y AUDITORÍA ====================
-package "Dominio · Check-in y Control de Visitas" {
-  enum EstadoIngreso {
-    ACTIVO
-    FINALIZADO
-  }
-
-  enum EstadoProgramacion {
-    PROGRAMADA
-    CONFIRMADA
-    CANCELADA
-  }
-
-  enum EstadoParqueadero {
-    DISPONIBLE
-    OCUPADA
-  }
-
+' ==================== 04 · DOMINIO: INGRESOS Y VISITAS ====================
+package "04 · Dominio: Ingresos y visitas" as P4 #F0F8F4 {
   class Visitante {
     - id : Id
+    - cedula : String {unique}
     - nombre : String
-    - documento : String?
+    - telefono : String [0..1]
+    + actualizarContacto(nombre : String, tel : String)
   }
 
   class RegistroIngreso {
     - id : Id
-    - guardiaId : Id
-    - residenteId : Id
     - unidadDestinoId : Id
+    - guardiaIngresoId : Id
+    - guardiaSalidaId : Id [0..1]
     - motivo : String
-    - fechaHoraEntrada : Instante
-    - fechaHoraSalida : Instante?
+    - placaVehiculo : String [0..1]
+    - entradaEn : Instante
+    - salidaEn : Instante [0..1]
     - estado : EstadoIngreso
-    + estaActivo() : Boolean
-    + registrarSalida(fecha : Instante) : Unit
+    + registrarSalida(guardiaId : Id, ahora : Instante)
+    + estaEnCurso() : Boolean
   }
 
   class VisitaProgramada {
     - id : Id
-    - residenteId : Id
     - unidadId : Id
-    - motivo : String
-    - previstaEn : Instante
+    - residenteAutorizaId : Id
+    - nombreVisitante : String
+    - cedulaVisitante : String [0..1]
+    - inicioValidez : Instante
+    - finValidez : Instante
+    - placaVehiculo : String [0..1]
     - estado : EstadoProgramacion
-    + confirmarIngreso() : Unit
-    + cancelar() : Unit
+    + esVigente(ahora : Instante) : Boolean
+    + marcarUtilizada()
+    + cancelar(motivo : String)
+  }
+
+  enum EstadoIngreso {
+    EN_CURSO
+    FINALIZADO
+    CANCELADO
+  }
+
+  enum EstadoProgramacion {
+    PROGRAMADA
+    UTILIZADA
+    CANCELADA
+    VENCIDA
+  }
+}
+
+' ==================== 05 · DOMINIO: PARQUEADEROS DE VISITA ====================
+package "05 · Dominio: Parqueaderos de visita" as P5 #F0F8F4 {
+  class ParqueaderoVisita {
+    - id : Id
+    - codigo : String {unique}
+    - estado : EstadoParqueadero
+    + ocupar()
+    + liberar()
+    + estaLibre() : Boolean
   }
 
   class AsignacionParqueadero {
-    - desde : Instante
-    - hasta : Instante?
-    + finalizar(ahora : Instante) : Unit
-  }
-
-  class ParqueaderoVisita {
     - id : Id
-    - condominioId : Id
-    - codigo : String
-    - estado : EstadoParqueadero
-    + ocupar() : Unit
-    + liberar() : Unit
+    - placa : String
+    - asignadoEn : Instante
+    - liberadoEn : Instante [0..1]
+    + finalizar(ahora : Instante)
   }
 
   class LimiteParqueaderos {
-    - condominioId : Id
-    - maximo : Int
-    + admite(ocupados : Int) : Boolean
+    - cuposMaximos : int
+    - ocupadosActuales : int
+    + tieneDisponibilidad() : Boolean
+    + incrementarOcupacion()
+    + decrementarOcupacion()
+  }
+
+  enum EstadoParqueadero {
+    LIBRE
+    OCUPADO
+    MANTENIMIENTO
+  }
+}
+
+' ==================== 06 · DOMINIO: ALERTAS Y AUDITORÍA ====================
+package "06 · Dominio: Alertas y auditoría" as P6 #F0F8F4 {
+  class AlertaEmergencia {
+    - id : Id
+    - emisorId : Id
+    - tipo : TipoAlerta
+    - descripcion : String
+    - emitidaEn : Instante
   }
 
   class AuditoriaCheckin {
+    - id : Id
     - actorId : Id
-    - referenciaId : Id
-    - fecha : Instante
+    - fechaHora : Instante
     - accion : String
-    + registrarEvento(accion : String) : Unit
+    - detalle : String
+  }
+
+  enum TipoAlerta {
+    EMERGENCIA
+    SEGURIDAD
+    INTRUSION
+    OTRO
   }
 }
 
 ' ==================== RELACIONES ====================
-' Control -> Interfaces externas / propias
-ControlGarita .up.> PoliticaAccesoGRE
-ControlGarita .up.> IContactoVisita
-ControlGarita .up.> IRelojServidor
-ControlGarita .right.> GestionParqueadero
-ControlGarita .right.> AvisosVisita
+' Contratos externos
+IControlAcceso .left.> Usuario
+IComunicacion ..> SolicitudComunicacion
+IComunicacion ..> ResultadoEnvio
 
+' Controladores -> Contratos y Puertos
 PoliticaAccesoGRE .up.> IControlAcceso
 PoliticaAccesoGRE .up.> IInmuebles
 AvisosVisita .up.> IComunicacion
+AvisosVisita .up.> IDirectorio
+ControlGarita .up.> IRelojServidor
+ControlGarita .up.> IRepositorioCheckin
 
-' Control -> Dominio
+' Relaciones entre controladores y DTOs
+ControlGarita .left.> PoliticaAccesoGRE
+ControlGarita .right.> GestionParqueadero
+ControlGarita .right.> AvisosVisita
+ControlGarita ..> DatosIngreso
+ControlGarita ..> DatosVisita
+ControlGarita ..> FiltroBitacora
+
+' Controladores -> Dominio
 ControlGarita --> RegistroIngreso
 ControlGarita --> VisitaProgramada
 ControlGarita --> AuditoriaCheckin
 GestionParqueadero --> ParqueaderoVisita
 GestionParqueadero --> LimiteParqueaderos
+AvisosVisita --> AlertaEmergencia
 
 ' Relaciones de Dominio
-RegistroIngreso --> EstadoIngreso
-VisitaProgramada --> EstadoProgramacion
-ParqueaderoVisita --> EstadoParqueadero
+RegistroIngreso ..> EstadoIngreso
+VisitaProgramada ..> EstadoProgramacion
+ParqueaderoVisita ..> EstadoParqueadero
+AlertaEmergencia ..> TipoAlerta
 
 RegistroIngreso "0..*" --> "1" Visitante
 VisitaProgramada "0..*" --> "0..1" Visitante
@@ -192,4 +340,11 @@ VisitaProgramada "0..1" -- "0..1" RegistroIngreso : origina máx. 1
 RegistroIngreso "1" *-- "0..1" AsignacionParqueadero
 AsignacionParqueadero "0..*" --> "1" ParqueaderoVisita
 RegistroIngreso "1" --> "0..*" AuditoriaCheckin : registra
+
+legend bottom center
+  <b>GRE</b>     <back:#E6F7F0> Dominio </back>     <back:#ECF3FF> Control </back>     <back:#EEEAFE> Interfaz </back>     <back:#F5F7FA> Datos </back>     <back:#FFF3D8> Estado </back>     ·     «GR…» identifica al grupo responsable.
+  <b>Accesos e inmuebles</b> · Valida guardia, residente o administrador vía GRB (IControlAcceso) y vigencia de unidad vía GRC (IInmuebles) bajo condominio único.
+  <b>Notificaciones y alertas</b> · Resuelve destinatarios activos con GRB (IDirectorio) y despacha avisos de llegada (Tipo.VISITA) o alertas (Tipo.EMERGENCIA / Tipo.SEGURIDAD) vía GRF (IComunicacion).
+  <b>Parqueaderos y trazabilidad</b> · Cada ingreso ocupa como máximo un cupo de visita y registra auditoría inmutable con sello de tiempo del servidor.
+endlegend
 @enduml

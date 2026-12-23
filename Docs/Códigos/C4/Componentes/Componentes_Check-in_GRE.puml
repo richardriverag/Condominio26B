@@ -1,121 +1,101 @@
-@startuml "Condominio26B GRE  Check-in"
+@startuml "Condominio26B_GRE_Componentes"
 !pragma layout smetana
 !include <C4/C4_Component>
 
-SHOW_PERSON_OUTLINE()
+LAYOUT_TOP_DOWN()
+LAYOUT_WITH_LEGEND()
 
-skinparam dpi 155
-skinparam nodesep 65
-skinparam ranksep 95
+skinparam dpi 160
+skinparam packageTitleAlignment center
+skinparam nodesep 85
+skinparam ranksep 100
 
-title Condominio26B · GRE · Check-in y Control de Visitas (C4 · Nivel 3)
+title Condominio26B · Módulo GRE · Check-in y Control de Visitas (C4 · Nivel 3)
 
 ' ==========================================
 ' PERSONAS
 ' ==========================================
-
-Person(gua, "Guardia")
-Person(res, "Residente")
-Person(adm, "Administrador")
-
-' ==========================================
-' CONTENEDORES RELACIONADOS
-' ==========================================
-
-Container(app, "Aplicación móvil", "Android · Kotlin", "Presenta las funciones de registro en garita, pre-registro, parqueaderos, historial y alertas según los permisos del usuario.")
-
-ContainerDb(db, "Base de datos", "Cloud Firestore", "Conserva visitas programadas, registros de ingreso/salida, parqueaderos de visita, límites, alertas y auditoría.")
+Person(gua, "Guardia", "Registra entradas, salidas y emite alertas de seguridad en garita.")
+Person(res, "Residente", "Programa visitas anticipadas y consulta el historial de su unidad.")
+Person(adm, "Administrador", "Configura límite de parqueaderos de visita, audita bitácora y gestiona alertas.")
 
 ' ==========================================
-' BACKEND DE CONDOMINIO26B
+' APLICACIÓN DE ESCRITORIO
 ' ==========================================
+Container(app, "Aplicación de escritorio", "Java 25 · Swing", "Presenta las pantallas de garita, pre-registro de visitas, disponibilidad de parqueaderos, bitácora y alertas.")
 
-Container_Boundary(api, "Backend de Condominio26B · Cloud Functions for Firebase") {
+' ==========================================
+' BACKEND DE CONDOMINIO26B · MÓDULO GRE
+' ==========================================
+Container_Boundary(api_gre, "Backend de Condominio26B · Módulo GRE [Java 25 · Spring Boot]") {
 
-    ' --------------------------------------
-    ' COMPONENTES DE OTROS MÓDULOS
-    ' --------------------------------------
+    Component(garita, "ControlGarita", "Spring Service / Controller", "Registra ingresos directos y con visita programada (máx. 1 ingreso), registra salidas y consulta la bitácora.")
 
-    Component(grb, "Usuarios y acceso · GRB", "IControlAcceso · IDirectorio · IContactoVisita", "Verifica permisos por unidad/condominio, obtiene audiencias activas y consulta contacto de emergencia.")
+    Component(politica, "PoliticaAccesoGRE", "Spring Service", "Verifica identidad, estado activo, roles (Guardia, Residente de unidad, Administrador) y unidad activa.")
 
-    Component(grc, "Inmuebles · GRC", "IInmuebles", "Valida que el condominio y la unidad de destino estén activos.")
+    Component(parqueo, "GestionParqueadero", "Spring Service", "Administra cupos de visita, asigna/libera plazas de forma atómica con el ingreso/salida y configura el límite máximo.")
 
-    Component(grf, "Comunicación · GRF", "IComunicacion", "Gestiona el envío de notificaciones de llegada, recordatorios y alertas masivas.")
+    Component(avisos, "AvisosVisita", "Spring Service", "Prepara notificaciones de llegada al residente y difunde alertas de emergencia o seguridad con clave estable por evento.")
 
-    ' --------------------------------------
-    ' COMPONENTES DE CHECK-IN Y CONTROL DE VISITAS
-    ' --------------------------------------
+    Component(reloj_auditoria, "Reloj y Auditoría", "IRelojServidor · AuditoriaCheckin", "Asigna marcas de tiempo del servidor y registra eventos inmutables de check-in, parqueaderos y alertas.")
 
-    Component(garita, "Control de garita", "GRE · ControlGarita", "Registra entradas y salidas, programa y confirma visitas (máx. un ingreso) y consulta contacto de emergencia.")
-
-    Component(politica, "Política de acceso GRE", "GRE · PoliticaAccesoGRE", "Valida el destino (condominio, unidad y residente) y autoriza las consultas según el rol.")
-
-    Component(hist, "Consulta de historial", "GRE · ConsultaHistorial", "Recupera las visitas en curso y el historial inmutable filtrado por unidad o condominio.")
-
-    Component(parqueo, "Gestión de parqueaderos", "GRE · GestionParqueadero", "Configura el límite máximo y asigna o libera plazas de visita de forma atómica con la entrada/salida.")
-
-    Component(avisos, "Avisos y alertas", "GRE · AvisosVisita", "Genera avisos de llegada, recordatorios y difunde alertas diferenciando emergencia real de simulacro.")
-
-    Component(reloj_auditoria, "Reloj y auditoría", "GRE · IRelojServidor · AuditoriaCheckin", "Fija de forma automática la hora de entrada/salida y registra eventos inmutables.")
-
-    Component(datos, "Persistencia de Check-in", "GRE · Firebase Admin SDK", "Lee y actualiza ingresos, visitas programadas, parqueaderos, alertas y auditoría en Firestore.")
+    Component(datos, "RepositorioCheckin", "Spring Data / JDBC", "Lee y persiste visitantes, ingresos, visitas programadas, parqueaderos, límites, alertas y bitácora de auditoría.")
 }
 
 ' ==========================================
-' PERSONAS Y APLICACIÓN MÓVIL
+' COMPONENTES DE OTROS MÓDULOS Y BASE DE DATOS
 ' ==========================================
+Component_Ext(grb, "Módulo GRB · Usuarios y acceso", "IControlAcceso · IDirectorio", "Verifica identidad, permisos, pertenencia a unidad y resuelve destinatarios activos.")
 
-Rel_D(gua, app, "Registra visitas,\nsalidas y alertas")
-Rel_D(res, app, "Programa visitas y\nconsulta su historial")
-Rel_D(adm, app, "Configura parqueaderos,\naudita y envía alertas")
+Component_Ext(grc, "Módulo GRC · Inmuebles", "IInmuebles", "Valida que la unidad de destino exista y se encuentre activa en el condominio.")
 
-' ==========================================
-' APLICACIÓN MÓVIL Y BACKEND
-' ==========================================
+Component_Ext(grf, "Módulo GRF · Comunicación", "IComunicacion", "Recibe y despacha avisos de llegada de visitas y alertas masivas.")
 
-Rel_D(app, garita, "Solicita operaciones con token", "HTTPS")
-Rel_D(app, hist, "Consulta historial y en curso", "HTTPS")
-Rel_D(app, parqueo, "Configura límite de plazas", "HTTPS")
-Rel_D(app, avisos, "Activa alerta o simulacro", "HTTPS")
+ContainerDb(db, "condominioB", "Azure SQL Database", "Centraliza las tablas de visitantes, registros de ingreso, visitas programadas, parqueaderos de visita, alertas y auditoría.")
 
 ' ==========================================
-' POLÍTICA DE ACCESO E INTEGRACIONES
+' RELACIONES
 ' ==========================================
+' Personas -> Aplicación
+Rel_D(gua, app, "Registra ingresos,\nsalidas y alertas", "Swing")
+Rel_D(res, app, "Programa visitas y\nconsulta historial", "Swing")
+Rel_D(adm, app, "Configura cupos,\naudita y alerta", "Swing")
 
-Rel_L(garita, politica, "Valida destino y permisos")
-Rel_L(hist, politica, "Verifica alcance")
-Rel_L(parqueo, politica, "Verifica rol Admin")
-Rel_L(avisos, politica, "Verifica rol Guardia/Admin")
+' Aplicación -> Backend GRE
+Rel_D(app, garita, "Solicita ingresos, salidas,\nvisitas y bitácora", "HTTPS · JSON")
+Rel_D(app, parqueo, "Consulta cupos y\nconfigura límite", "HTTPS · JSON")
+Rel_D(app, avisos, "Emite alertas de\nemergencia o seguridad", "HTTPS · JSON")
 
-Rel_L(politica, grb, "Comprueba permisos")
-Rel_R(politica, grc, "Valida unidad activa")
-Rel_L(garita, grb, "Consulta contacto\nde emergencia", "IContactoVisita")
+' Flujo interno de GRE
+Rel_L(garita, politica, "Autoriza actor y\nvalida unidad destino")
+Rel_U(parqueo, politica, "Verifica rol\nAdministrador")
+Rel_U(avisos, politica, "Verifica rol\nGuardia / Admin")
 
-' ==========================================
-' FLUJO INTERNO DE CHECK-IN
-' ==========================================
+Rel_R(garita, parqueo, "Asigna o libera\ncupo de visita")
+Rel_D(garita, avisos, "Solicita aviso de\nllegada al residente")
+Rel_D(garita, reloj_auditoria, "Obtiene hora y\nregistra auditoría")
+Rel_D(parqueo, reloj_auditoria, "Audita cambio\nde límite")
+Rel_D(avisos, reloj_auditoria, "Audita alerta\nemitida")
 
-Rel_D(garita, parqueo, "Asigna o libera plaza")
-Rel_D(garita, reloj_auditoria, "Obtiene hora y audita")
-Rel_D(garita, avisos, "Notifica llegada o\nrecordatorio")
 Rel_D(garita, datos, "Gestiona ingresos y\nvisitas programadas")
+Rel_D(parqueo, datos, "Actualiza plazas\ny límite")
+Rel_D(avisos, datos, "Guarda registro\nde alerta")
+Rel_D(reloj_auditoria, datos, "Persiste evento\ninmutable")
 
-Rel_D(parqueo, reloj_auditoria, "Audita cambio de límite")
-Rel_D(parqueo, datos, "Actualiza plazas y límite")
+' Integración con otros módulos y BD
+Rel_D(politica, grb, "Verifica permisos y\npertenencia a unidad", "IControlAcceso")
+Rel_D(politica, grc, "Valida unidad activa", "IInmuebles")
+Rel_D(avisos, grb, "Obtiene destinatarios\nactivos", "IDirectorio")
+Rel_D(avisos, grf, "Solicita envío\nde notificaciones", "IComunicacion")
+Rel_D(datos, db, "Lee y escribe tablas\nde GRE", "JDBC · TLS · TCP 1433")
 
-Rel_D(hist, datos, "Filtra registros")
+' Guías visuales de alineación
+Lay_R(politica, garita)
+Lay_R(garita, parqueo)
+Lay_R(reloj_auditoria, avisos)
+Lay_R(grb, grc)
+Lay_R(grc, grf)
+Lay_R(grf, db)
 
-Rel_D(avisos, grb, "Obtiene destinatarios activos", "IDirectorio")
-Rel_D(avisos, reloj_auditoria, "Audita alerta emitida")
-Rel_D(avisos, datos, "Registra alerta")
-Rel_D(avisos, grf, "Solicita envío", "IComunicacion")
-
-' ==========================================
-' PERSISTENCIA
-' ==========================================
-
-Rel_D(reloj_auditoria, datos, "Persiste evento")
-Rel_D(datos, db, "Lee y escribe", "Admin SDK")
-
-footer **Herramientas**   Android Studio · Desarrollo móvil    |    Figma · Prototipos    |    GitHub · Control de versiones
+footer **Desarrollo**   Apache NetBeans 25 · Java 25 · Maven     |     **Prototipos**   Figma     |     **Versiones**   GitHub
 @enduml
