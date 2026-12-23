@@ -52,15 +52,13 @@ skinparam enum {
 ' ==================== 1. CONTRATOS EXTERNOS E INTERFACES ====================
 package "Contratos externos e interfaces de GRE" {
   interface IControlAcceso <<GRB>>
-  interface IDirectorio <<GRB>>
   interface IInmuebles <<GRC>>
   interface IComunicacion <<GRF>>
   class SolicitudComunicacion <<GRF>>
   class ResultadoEnvio <<GRF>>
   interface IRelojServidor <<GRE>>
 
-  IControlAcceso -[hidden]right-> IDirectorio
-  IDirectorio -[hidden]right-> IInmuebles
+  IControlAcceso -[hidden]right-> IInmuebles
   IInmuebles -[hidden]right-> IComunicacion
   IComunicacion -[hidden]right-> SolicitudComunicacion
   SolicitudComunicacion -[hidden]right-> ResultadoEnvio
@@ -110,7 +108,6 @@ ControlGarita .right.> AvisosVisita
 PoliticaAccesoGRE .up.> IControlAcceso
 PoliticaAccesoGRE .up.> IInmuebles
 AvisosVisita .up.> IComunicacion
-AvisosVisita .up.> IDirectorio
 
 ' Control -> Dominio
 ControlGarita --> RegistroIngreso
