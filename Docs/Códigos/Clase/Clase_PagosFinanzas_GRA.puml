@@ -14,7 +14,7 @@ skinparam packageBorderColor #7393A6
 skinparam nodesep 24
 skinparam ranksep 42
 skinparam dpi 125
-abstract class Usuario <<abstracta · GRB>> {
+class Usuario <<GRB>> {
 -id : Id {readOnly}
 -cedula : String {unique}
 -nombre : String
@@ -24,23 +24,44 @@ abstract class Usuario <<abstracta · GRB>> {
 +estaActivo() : Boolean
 +actualizarDatos(nombre : String, tel : String)
 }
-class Residente <<GRB>> {
--unidadesIds : List<Id>
-+perteneceAUnidad(id : Id) : Boolean
+class Residencia <<GRB>> {
+-unidadId : Id
+-desde : Fecha
+-hasta : Fecha [0..1]
++vigente(hoy : Fecha) : Boolean
 }
-class Administrador <<GRB>> {
--condominiosIds : List<Id>
-+puedeGestionar(id : Id) : Boolean
+class AsignacionPerfil <<GRB>> {
+-id : Id
+-desde : Fecha
+-hasta : Fecha [0..1]
+-detalle : String [0..1]
++vigente(hoy : Fecha) : Boolean
++finalizar(fecha : Fecha)
++tienePermiso(cod : String) : Boolean
 }
-
+class Rol <<GRB>> {
+-id : Id
+-nombre : String
++asignarPermiso(p : Permiso)
++revocarPermiso(p : Permiso)
++tienePermiso(cod : String) : Boolean
+}
+class Permiso <<GRB>> {
+-id : Id
+-codigo : String
+-modulo : String
+-descripcion : String
+}
+Usuario "1" *-up- "0..*" Residencia
+Usuario "1" *-up- "1..*" AsignacionPerfil
+AsignacionPerfil "0..*" -right-> "1" Rol
+Rol "0..*" o-right- "0..*" Permiso
 class Sesion <<GRB>> {
 -id : Id
 -expiraEn : Instante
 -activa : Boolean
 +esValida(ahora : Instante) : Boolean
 }
-Usuario <|-- Administrador
-Usuario <|-- Residente
 Usuario "1" -right-> "0..*" Sesion
 class UnidadPrivativa <<GRC>> {
 -id : Id
@@ -211,10 +232,10 @@ class Devolucion {
 VerificacionPago "*" --> "0..1" AbonoTransferencia : coteja
 AbonoTransferencia "0..1" -- "*" EvidenciaTransferencia
 AbonoTransferencia "0..1" -- "*" Devolucion
-Residente ..> EstadoCuenta : consulta
-Residente ..> HistorialPagos : consulta
-Residente "1" -- "*" SolicitudPago : registra
-Administrador "1" -- "*" VerificacionPago : decide
+Usuario ..> EstadoCuenta : consulta
+Usuario ..> HistorialPagos : consulta
+Usuario "1" -- "*" SolicitudPago : registra como residente
+Usuario "1" -- "*" VerificacionPago : decide como administrador
 VerificacionPago "*" -right- "1" SolicitudPago : revisa
 SolicitudPago "0..1" -- "*" EntradaAuditoria : registra
 Obligacion "1" -- "*" SolicitudPago
@@ -252,14 +273,13 @@ ConciliadorPagos .right.> GestorAvisos
 interface IControlAcceso <<GRB>> #EFEAFF {
 +usuarioActual() : Usuario
 +estaActivo(userId : Id) : Boolean
-+tienePermiso(userId : Id, cod : String, condId : Id) : Boolean
-+esAdminDeCondominio(userId : Id, condId : Id) : Boolean
++tienePermiso(userId : Id, cod : String) : Boolean
++esAdministrador(userId : Id) : Boolean
 +esResidenteDeUnidad(userId : Id, unidadId : Id) : Boolean
-+esResidenteDeCondominio(userId : Id, condId : Id) : Boolean
 }
 interface IInmuebles <<GRC>> #EFEAFF {
 +condominioActivo(id : Id) : Boolean
-+unidadActiva(unidadId : Id, condId : Id) : Boolean
++unidadActiva(unidadId : Id) : Boolean
 }
 interface IBanco #EFEAFF {
 +solicitarCobro(pagoId : Id, importe : Dinero) : Id
@@ -272,7 +292,6 @@ interface IComunicacion #EFEAFF {
 }
 class SolicitudComunicacion <<DTO>> #F3F6FA {
 +claveEvento : String
-+condominioId : Id
 +tipo : Tipo
 +texto : String
 +destinatarios : Set<Id>
@@ -304,7 +323,34 @@ ConciliadorPagos ..> MovimientoAplicado : aplica
 ConciliadorPagos ..> Obligacion : actualiza saldo
 SolicitudPago "1" -- "0..*" Devolucion : origina
 ' HU-A06 conserva la trazabilidad. Quitar la siguiente linea para ver la clase.
+
+interface IPagosGRA <<GRA>> #EFEAFF {
++procesarCobro(orden : OrdenCobro) : Id
++consultarResultado(operacionId : Id) : ResultadoCobro
+}
+
+class OrdenCobro <<DTO>> #F3F6FA {
++agendaId : Id {readOnly}
++unidadId : Id {readOnly}
++responsableId : Id {readOnly}
++importe : Dinero {readOnly}
++claveUnica : String {readOnly}
+}
+
+class ResultadoCobro <<DTO>> #F3F6FA {
++operacionId : Id {readOnly}
++agendaId : Id {readOnly}
++estado : EstadoCobro {readOnly}
++importe : Dinero {readOnly}
++referencia : String {readOnly}
++motivo : String [0..1] {readOnly}
+}
+
+GestorPagos .up.|> IPagosGRA
+IPagosGRA .up.> OrdenCobro
+IPagosGRA .up.> ResultadoCobro
 hide EntradaAuditoria
+ConciliadorPagos .up.> IControlAcceso
 IControlAcceso .left.> Usuario
 legend bottom center
 <back:#E6F6EF> Dominio </back>   <back:#E4F0FF> Clases de gestión y consulta </back>   <back:#EFEAFF> Interfaces </back>   <back:#FFF1CC> Estado </back>

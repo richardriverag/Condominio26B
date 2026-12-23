@@ -1,194 +1,86 @@
-
-@startuml GRD_Clases_Por_Modulos
+@startuml GRD_Clases_Vista_Estructural
 title Condominio26B · GRD · Reservas de espacios comunes
-
 top to bottom direction
-hide circle
+!pragma layout smetana
 hide members
-hide empty members
-
+hide circle
 skinparam shadowing false
-skinparam classAttributeIconSize 0
-skinparam linetype polyline
+skinparam roundcorner 8
 skinparam defaultFontName Segoe UI
-skinparam defaultFontSize 14
+skinparam defaultFontSize 15
+skinparam dpi 150
+skinparam linetype polyline
 skinparam ArrowColor #526A7B
 skinparam classBorderColor #7791A2
-skinparam nodesep 65
-skinparam ranksep 45
-skinparam classBackgroundColor #E4F4EE
-skinparam interfaceBackgroundColor #EDE6FA
-skinparam classFontColor #263746
-
-' ==========================================
-' GRB - USUARIOS Y ACCESO
-' ==========================================
-
-class Usuario <<GRB>> #E4F4EE
+skinparam nodesep 67
+skinparam ranksep 55
 
 interface IControlAcceso <<GRB>> #EDE6FA
-
-IControlAcceso .left.> Usuario
-
-' ==========================================
-' GRF - COMUNICACION
-' ==========================================
-
-interface IComunicacion <<GRF>> #EDE6FA
-
-class SolicitudComunicacion <<GRF>> #F3F6F9
-
-IComunicacion .right.> SolicitudComunicacion
-
-' ==========================================
-' GRD - CONTROL
-' ==========================================
-
-class ControlHorarios <<control>> #E8F0FC
-
-class ControlReservas <<control>> #E8F0FC
-
-class AvisosReserva <<control>> #E8F0FC
-
-class Disponibilidad <<control>> #E8F0FC
-
-interface IRepositorioReservas #EDE6FA
-
-' ==========================================
-' GRD - DOMINIO
-' ==========================================
-
-class AreaComun #E4F4EE
-
-class HorarioReservable #E4F4EE
-
-class Reserva #E4F4EE
-
-class RevisionSolicitud #E4F4EE
-
-class PoliticaCancelacion #E4F4EE
-
-class Afectacion #E4F4EE
-
-class FranjaDisponibilidad <<datos>> #F3F6F9
-
-' ==========================================
-' GRD - ESTADOS
-' ==========================================
-
-enum EstadoReserva #FFF3D7 {
-  PENDIENTE
-  APROBADA
-  RECHAZADA
-  CANCELADA
-}
-
-enum EstadoFranja #FFF3D7 {
-  DISPONIBLE
-  OCUPADA
-  BLOQUEADA
-}
-
-' ==========================================
-' GRC - INMUEBLES
-' ==========================================
-
 interface IInmuebles <<GRC>> #EDE6FA
-
+interface IComunicacion <<GRF>> #EDE6FA
+class SolicitudComunicacion <<GRF>> #F3F6F9
+class ResultadoEnvio <<GRF>> #F3F6F9
+interface IAfectacionReservas <<GRD>> #EDE6FA
+interface IRepositorioReservas #EDE6FA
+class ControlHorarios <<control>> #E8F0FC
+class ControlReservas <<control>> #E8F0FC
+class AvisosReserva <<control>> #E8F0FC
+class Disponibilidad <<control>> #E8F0FC
+class AreaComun #E4F4EE
+class HorarioReservable #E4F4EE
+class FranjaDisponibilidad <<datos>> #F3F6F9
+enum EstadoFranja #FFF3D7
+enum EstadoHorario #FFF3D7
+class Reserva #E4F4EE
+class RevisionSolicitud #E4F4EE
+class PoliticaCancelacion #E4F4EE
+class Afectacion #E4F4EE
+enum EstadoReserva #FFF3D7
 class EspacioComun <<GRC>> #E4F4EE
-
 abstract class Inmueble <<GRC>> #E4F4EE
-
 class RestriccionFisica <<GRC>> #E4F4EE
-
 class Intervalo <<GRC>> #E4F4EE
 
-' ==========================================
-' RELACIONES DE ACCESO
-' ==========================================
-
+IComunicacion ..> SolicitudComunicacion
+IComunicacion ..> ResultadoEnvio
+ControlReservas .up.|> IAfectacionReservas
+Disponibilidad ..[norank]> IRepositorioReservas
+HorarioReservable ..> EstadoHorario
+ControlReservas .right.> AvisosReserva
+ControlHorarios ..> Disponibilidad
+ControlReservas ..> Disponibilidad
+ControlReservas .up.> IRepositorioReservas
+AreaComun "1" *-right- "0..*" HorarioReservable
+HorarioReservable "1" -right- "0..*" Reserva
+Reserva "1" *-right- "0..1" RevisionSolicitud
+Reserva "1" -- "0..*" Afectacion
+Reserva ..> EstadoReserva
+PoliticaCancelacion ..> Reserva
+FranjaDisponibilidad .right.> EstadoFranja
+IInmuebles ..[norank]> EspacioComun
+EspacioComun -down-|> Inmueble
+RestriccionFisica "1" *-right- "1" Intervalo
 ControlHorarios .up.> IControlAcceso
 ControlReservas .up.> IControlAcceso
-
-' ==========================================
-' RELACIONES DE COMUNICACION
-' ==========================================
-
 AvisosReserva .up.> IComunicacion
 AvisosReserva ..> Reserva
-
-' ==========================================
-' RELACIONES DE CONTROL
-' ==========================================
-
 ControlHorarios ..> AreaComun
 ControlHorarios ..> HorarioReservable
-ControlHorarios ..> Disponibilidad
-
 ControlReservas ..> Reserva
 ControlReservas ..> PoliticaCancelacion
-ControlReservas ..> Disponibilidad
-ControlReservas ..> IRepositorioReservas
-ControlReservas .right.> AvisosReserva
-
-' ==========================================
-' RELACIONES DE DISPONIBILIDAD
-' ==========================================
-
 Disponibilidad ..> HorarioReservable
 Disponibilidad ..> FranjaDisponibilidad
-Disponibilidad ..> IInmuebles
+Disponibilidad .down.> IInmuebles
 Disponibilidad ..> RestriccionFisica
-
-' ==========================================
-' RELACIONES DE DOMINIO
-' ==========================================
-
-AreaComun "1" *-right- "0..*" HorarioReservable
-
-HorarioReservable "1" -right- "0..*" Reserva
-
-Reserva "1" *-right- "0..1" RevisionSolicitud
-
-Reserva "1" -- "0..*" Afectacion
-
-Reserva ..> EstadoReserva
-
-PoliticaCancelacion ..> Reserva
-
-FranjaDisponibilidad .right.> EstadoFranja
-
-' ==========================================
-' RELACIONES DE INMUEBLES
-' ==========================================
-
-IInmuebles ..> EspacioComun
-
-EspacioComun --|> Inmueble
-
-RestriccionFisica "1" *-right- "1" Intervalo
-
-' ==========================================
-' RELACIONES ENTRE MODULOS
-' ==========================================
-
 AreaComun "0..1" --> "1" EspacioComun
-
 Afectacion "0..*" --> "1" RestriccionFisica
 
-' ==========================================
-' DISTRIBUCION VISUAL
-' ==========================================
-
+' Alineación de los elementos. Las relaciones invisibles solo ajustan la distribución.
+IControlAcceso -[hidden]right- IAfectacionReservas
+IAfectacionReservas -[hidden]right- IComunicacion
+IComunicacion -[hidden]right- SolicitudComunicacion
+SolicitudComunicacion -[hidden]right- ResultadoEnvio
 ControlHorarios -[hidden]right- ControlReservas
-ControlReservas -[hidden]right- Disponibilidad
-
 AreaComun -[hidden]right- HorarioReservable
-HorarioReservable -[hidden]right- Reserva
-Reserva -[hidden]right- RevisionSolicitud
-
-IControlAcceso -[hidden]right- IComunicacion
-
-IInmuebles -[hidden]right- RestriccionFisica
-
+ControlReservas -[hidden]right- AvisosReserva
 @enduml

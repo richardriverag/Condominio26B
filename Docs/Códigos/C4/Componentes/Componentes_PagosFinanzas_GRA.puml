@@ -1,136 +1,108 @@
 @startuml
-
 !pragma layout smetana
 !include <C4/C4_Component>
 
 SHOW_PERSON_OUTLINE()
 
-skinparam dpi 155
-skinparam nodesep 65
-skinparam ranksep 95
+skinparam dpi 160
+skinparam nodesep 105
+skinparam ranksep 130
+skinparam packageTitleAlignment left
 
-title Condominio26B · GRA · Pagos y Finanzas (C4 · Nivel 3)
+title Condominio26B · GRA · Pagos y Finanzas (C4 · Nivel 3)\nArquitectura propuesta
 
-' ==========================================
 ' PERSONAS
-' ==========================================
 
 Person(res, "Residente")
-
 Person(adm, "Administrador")
 
-' ==========================================
-' CONTENEDORES RELACIONADOS
-' ==========================================
+' APLICACION DE ESCRITORIO
 
-Container(app, "Aplicación móvil", "Android · Kotlin", "Presenta las opciones de pago y revisión según los permisos del usuario.")
+Container(app, "Aplicación de escritorio", "Java 25 · Swing", "Presenta la cuenta, los pagos y la revisión administrativa.")
 
-ContainerDb(db, "Base de datos", "Cloud Firestore", "Conserva obligaciones, planes, solicitudes y movimientos aplicados.")
+' BACKEND
 
-ContainerDb(files, "Archivos", "Cloud Storage for Firebase", "Guarda evidencias y comprobantes.")
+Container_Boundary(api, "Backend de Condominio26B\nJava 25 · Spring Boot") {
 
-' ==========================================
-' SISTEMA EXTERNO
-' ==========================================
+    ' COMPONENTES DE GRA
 
-System_Ext(bank, "Simulador bancario", "Procesa operaciones electrónicas de prueba.")
+    Component(pagos, "Gestión de pagos", "GRA · GestorPagos", "Consulta saldos y trámites. Registra pagos, planes de cuotas y cobros de agenda.")
 
-' ==========================================
-' BACKEND DE CONDOMINIO26B
-' ==========================================
-
-Container_Boundary(api, "Backend de Condominio26B · Cloud Functions for Firebase") {
-
-    ' --------------------------------------
-    ' COMPONENTES DE OTROS MÓDULOS
-    ' --------------------------------------
-
-    Component(grb, "Usuarios y acceso · GRB", "IControlAcceso", "Identifica al usuario y comprueba permisos por unidad y condominio.")
-
-    Component(grc, "Inmuebles · GRC", "IInmuebles", "Valida el condominio y la unidad.")
-
-    Component(grf, "Comunicación · GRF", "IComunicacion", "Gestiona el envío de notificaciones.")
-
-    ' --------------------------------------
-    ' COMPONENTES DE PAGOS Y FINANZAS
-    ' --------------------------------------
-
-    Component(pagos, "Gestión de pagos", "GRA · GestorPagos", "Registra solicitudes y planes de cuotas. Consulta saldos y el estado de cada trámite.")
-
-    Component(hist, "Historial de pagos", "GRA · ConsultaHistorial", "Recupera los pagos aplicados del residente en la unidad seleccionada.")
+    Component(hist, "Historial de pagos", "GRA · ConsultaHistorial", "Consulta los pagos aplicados por residente y unidad.")
 
     Component(conc, "Verificación y conciliación", "GRA · ConciliadorPagos", "Verifica efectivo y transferencias, confirma tarjetas y resuelve diferencias.")
 
-    Component(avisos, "Avisos de pago", "GRA · GestorAvisos", "Genera recordatorios automáticos y comunica el resultado de cada pago.")
+    Component(avisos, "Avisos de pago", "GRA · GestorAvisos", "Genera recordatorios de vencimiento y avisos de resultados.")
 
-    Component(datos, "Persistencia financiera", "GRA · Firebase Admin SDK", "Consulta registros y actualiza saldo, movimiento y estado en una sola transacción.")
+    Component(datos, "Persistencia financiera", "GRA · JDBC", "Registra el movimiento, el saldo y el estado en una transacción. Guarda referencias a archivos.")
 
+    ' COMPONENTES DE OTROS MODULOS
+
+    Component(grb, "Usuarios y acceso", "GRB · IControlAcceso", "Comprueba identidad, roles y permisos.")
+
+    Component(grc, "Inmuebles y agenda", "GRC · ControlAgenda / IInmuebles", "Gestiona la agenda y valida si la unidad está activa.")
+
+    Component(grf, "Comunicación", "GRF · IComunicacion", "Entrega avisos internos a los destinatarios.")
 }
 
-' ==========================================
-' PERSONAS Y APLICACIÓN MÓVIL
-' ==========================================
+' ALMACENAMIENTO
+
+ContainerDb(db, "condominioB", "Azure SQL Database", "Conserva obligaciones, planes, solicitudes y movimientos.")
+
+ContainerDb(files, "Archivos compartidos", "Azure Blob Storage", "Almacena evidencias y comprobantes.")
+
+' SISTEMA EXTERNO
+
+System_Ext(bank, "Simulador bancario", "Simula cobros, acreditaciones y devoluciones con datos ficticios.")
+
+' PERSONAS Y APLICACION
 
 Rel_D(res, app, "Paga y consulta su cuenta")
-
 Rel_D(adm, app, "Revisa efectivo y transferencias")
 
-' ==========================================
-' APLICACIÓN MÓVIL Y BACKEND
-' ==========================================
+' APLICACION Y BACKEND
 
-Rel_D(app, pagos, "Solicita operaciones con token", "HTTPS")
+Rel_D(app, pagos, "Consulta y registra pagos", "HTTPS · JSON")
+Rel_D(app, hist, "Consulta el historial", "HTTPS · JSON")
+Rel_D(app, conc, "Envía decisiones", "HTTPS · JSON")
 
-' ==========================================
-' USUARIOS E INMUEBLES
-' ==========================================
+' INTEGRACION CON GRC
 
-Rel_L(pagos, grb, "Comprueba permisos")
+Rel_L(grc, pagos, "Solicita cobros de agenda\ny consulta resultados", "IPagosGRA")
 
-Rel_R(pagos, grc, "Valida unidad")
+Rel_R(pagos, grc, "Valida la unidad", "IInmuebles")
 
-' ==========================================
-' GESTIÓN DE PAGOS
-' ==========================================
+' CONTROL DE ACCESO
 
-Rel_D(pagos, hist, "Solicita historial autorizado")
+Rel_D(pagos, grb, "Verifica permisos")
+Rel_D(hist, grb, "Verifica acceso")
+Rel_D(conc, grb, "Verifica el rol")
 
-Rel_D(pagos, conc, "Remite pagos y decisiones")
+' GESTION FINANCIERA
 
+Rel_D(pagos, conc, "Remite pagos")
 Rel_D(pagos, datos, "Gestiona cuenta y planes")
+Rel_D(hist, datos, "Lee movimientos")
+Rel_D(conc, datos, "Aplica el pago una sola vez")
 
-' ==========================================
-' HISTORIAL DE PAGOS
-' ==========================================
+' AVISOS INTERNOS
 
-Rel_D(hist, datos, "Filtra por pagador y unidad")
-
-' ==========================================
-' VERIFICACIÓN Y CONCILIACIÓN
-' ==========================================
-
-Rel_L(conc, datos, "Aplica el pago una sola vez")
-
-Rel_D(conc, bank, "Cobra, consulta\ny devuelve", "HTTPS · IBanco")
-
-Rel_U(bank, conc, "Informa resultados", "HTTPS")
-
-' ==========================================
-' PERSISTENCIA Y ARCHIVOS
-' ==========================================
-
-Rel_D(datos, db, "Lee y escribe", "Admin SDK")
-
-Rel_D(conc, files, "Gestiona respaldos", "Admin SDK")
-
-' ==========================================
-' AVISOS Y NOTIFICACIONES
-' ==========================================
-
-Rel_D(conc, avisos, "Informa el resultado")
-
+Rel_D(conc, avisos, "Comunica el resultado")
 Rel_L(avisos, datos, "Consulta vencimientos")
+Rel_D(avisos, grf, "Solicita avisos internos")
 
-Rel_D(avisos, grf, "Solicita el envío")
+' PERSISTENCIA
+
+Rel_D(datos, db, "Lee y actualiza datos", "JDBC · TLS · TCP 1433")
+
+Rel_D(conc, files, "Guarda y lee archivos", "Azure SDK · HTTPS")
+
+' SIMULADOR BANCARIO
+
+Rel_D(conc, bank, "Cobra, consulta y devuelve", "IBanco · REST · HTTPS")
+
+Rel_U(bank, conc, "Informa resultados\ny acreditaciones", "HTTPS · JSON")
+
+footer Desarrollo · Apache NetBeans 26 y Maven
 
 @enduml
