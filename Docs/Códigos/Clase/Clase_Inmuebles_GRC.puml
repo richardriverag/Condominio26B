@@ -1,4 +1,7 @@
 @startuml
+
+scale max 3900 width
+
 ' ===== Estilo =====
 skinparam shadowing false
 skinparam linetype polyline
