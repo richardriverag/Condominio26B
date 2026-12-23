@@ -43,12 +43,12 @@ skinparam packageBorderColor #91AABB
 
 package "01 · Usuarios y permisos · GRB" as P1 #F5F3FC {
   class Usuario <<GRB>> #E6F7F0;line:30846E {
-    - id : Id {readOnly}
-    - cedula : String {unique}
-    - nombre : String
-    - email : String {unique}
-    - telefono : String
-    - estado : EstadoUsuario
+- id : Id {readOnly}
+- cedula : String {unique}
+- nombre : String
+- email : String {unique}
+- telefono : String
+- estado : EstadoUsuario
     + estaActivo() : Boolean
     + actualizarDatos(nombre : String, tel : String)
   }
@@ -60,22 +60,9 @@ package "01 · Usuarios y permisos · GRB" as P1 #F5F3FC {
     + esAdministrador(userId : Id) : Boolean
     + esResidenteDeUnidad(userId : Id, unidadId : Id) : Boolean
   }
-
-  interface IDirectorio <<GRB · propuesto>> #EEEAFE;line:7656AC {
-    + activos() : Set<Id>
-    + usuariosPorRol(rol : String) : Set<Id>
-    + residentesDeUnidad(unidadId : Id) : Set<Id>
-  }
-
 }
 
 package "02 · Canales y despacho" as P2 #F5F3FC {
-  interface ICanales <<GRB · propuesto>> #EEEAFE;line:7656AC {
-    + canalesDe(id : Id) : Set<Canal>
-    + enSilencio(id : Id, momento : Instante) : Boolean
-    + destino(id : Id, canal : Canal) : String
-  }
-
   enum Canal #FFF3D8;line:BB8226 {
     EMAIL
     SMS
@@ -86,7 +73,6 @@ package "02 · Canales y despacho" as P2 #F5F3FC {
   interface DespachadorNotificaciones #EEEAFE;line:7656AC {
     + despachar(aviso : Notificacion, contenido : String) : Boolean
   }
-
 }
 
 package "03 · Control y distribución" as P3 #EFF6FF {
@@ -112,10 +98,9 @@ package "03 · Control y distribución" as P3 #EFF6FF {
     + notificarPendientes()
     + reintentar(id : Id)
   }
-
 }
 
-package "                      06 · Datos de envío" as P4 #F5F3FC {
+package "                      06 · Datos de envío" as P4 #F5F3FC {
   class SolicitudComunicacion <<GRF>> #F5F7FA;line:758CA4 {
     + claveEvento : String {readOnly}
     + tipo : Tipo {readOnly}
@@ -146,31 +131,30 @@ package "                      06 ·
     SEGURIDAD
     BIENVENIDA
   }
-
 }
 
-package "                       07 · Notificaciones" as P5 #F1FAF6 {
+package "                       07 · Notificaciones" as P5 #F1FAF6 {
   interface RepositorioComunicaciones #EEEAFE;line:7656AC {
     + registrarUnaVez(registro : RegistroComunicacion) : ResultadoEnvio
     + pendientes() : List<Notificacion>
   }
 
   class RegistroComunicacion #E6F7F0;line:30846E {
-    - id : Id
-    - claveEvento : String {unique}
-    - remitenteId : Id [0..1]
-    - moduloOrigen : ModuloOrigen
-    - contenido : String
-    - fecha : Instante
-    - tipo : Tipo
+- id : Id
+- claveEvento : String {unique}
+- remitenteId : Id [0..1]
+- moduloOrigen : ModuloOrigen
+- contenido : String
+- fecha : Instante
+- tipo : Tipo
   }
 
   class Notificacion #E6F7F0;line:30846E {
-    - id : Id
-    - destinatarioId : Id
-    - estado : Estado
-    - enviadaEn : Instante [0..1]
-    - leidaEn : Instante [0..1]
+- id : Id
+- destinatarioId : Id
+- estado : Estado
+- enviadaEn : Instante [0..1]
+- leidaEn : Instante [0..1]
     + marcarEnviada()
     + marcarLeida(fecha : Instante)
     + registrarFallo()
@@ -182,7 +166,6 @@ package "                       07
     LEIDA
     FALLIDA
   }
-
 }
 
 package "04 · Anuncios" as P6 #F1FAF6 {
@@ -192,10 +175,10 @@ package "04 · Anuncios" as P6 #F1FAF6 {
   }
 
   class AnuncioGeneral #E6F7F0;line:30846E {
-    - id : Id
-    - titulo : String
-    - texto : String
-    - estado : EstadoAnuncio
+- id : Id
+- titulo : String
+- texto : String
+- estado : EstadoAnuncio
     + modificar(titulo : String, texto : String)
     + eliminar(confirmado : Boolean)
   }
@@ -205,29 +188,28 @@ package "04 · Anuncios" as P6 #F1FAF6 {
     MODIFICADO
     ELIMINADO
   }
-
 }
 
-package "                    05 · Reportes y evidencias" as P7 #F1FAF6 {
+package "                    05 · Reportes y evidencias" as P7 #F1FAF6 {
   class GestionReportes <<control>> #ECF3FF;line:3B69AF {
     + crear(texto : String) : Reporte
     + adjuntar(id : Id, archivo : Evidencia)
   }
 
   class Reporte #E6F7F0;line:30846E {
-    - id : Id
-    - autorId : Id
-    - texto : String
-    - fecha : Instante
-    - estado : EstadoReporte
+- id : Id
+- autorId : Id
+- texto : String
+- fecha : Instante
+- estado : EstadoReporte
     + adjuntar(evidencia : Evidencia)
   }
 
   class Evidencia #E6F7F0;line:30846E {
-    - id : Id
-    - archivoRef : String
-    - formato : String
-    - tamano : Long
+- id : Id
+- archivoRef : String
+- formato : String
+- tamano : Long
     + esValida() : Boolean
   }
 
@@ -239,7 +221,6 @@ package "                    05 · Repor
     ABIERTO
     CERRADO
   }
-
 }
 
 package "08 · Estrategias de comunicación" as P8 #F1FAF6 {
@@ -248,49 +229,46 @@ package "08 · Estrategias de comunicación" as P8 #F1FAF6 {
   }
 
   class MensajeResidente #E6F7F0;line:30846E {
-    - destinatarios : Set<Id>
-    - texto : String
+- destinatarios : Set<Id>
+- texto : String
     + generarContenido() : String
   }
 
   class ComunicadoTrabajador #E6F7F0;line:30846E {
-    - destinatarios : Set<Id>
-    - texto : String
+- destinatarios : Set<Id>
+- texto : String
     + generarContenido() : String
   }
 
   class MensajeGlobal #E6F7F0;line:30846E {
-    - texto : String
+- texto : String
     + generarContenido() : String
   }
 
   class MensajeDirecto #E6F7F0;line:30846E {
-    - destinatarioId : Id
-    - texto : String
+- destinatarioId : Id
+- texto : String
     + generarContenido() : String
   }
 
   class AvisoAutomatico #E6F7F0;line:30846E {
-    - referencia : String
-    - texto : String
+- referencia : String
+- texto : String
     + generarContenido() : String
   }
-
 }
 
 ' Relaciones del modelo
 IControlAcceso .left.> Usuario
-ICanales ..> Canal
+DespachadorNotificaciones ..> Canal
 IComunicacion ..> SolicitudComunicacion
 IComunicacion ..> ResultadoEnvio
 ComunicacionController .right.> IComunicacion
 ComunicacionController ..> GestionAnuncios
 ComunicacionController ..> GestionReportes
 PoliticaAcceso .up.> IControlAcceso
-PoliticaAcceso .up.> IDirectorio
 Distribucion .left.> PoliticaAcceso
 Distribucion .left.|> IComunicacion
-Distribucion .up.> ICanales
 Distribucion .up.> DespachadorNotificaciones
 Distribucion .down.> RegistroComunicacion
 Distribucion ..> RepositorioComunicaciones
@@ -313,8 +291,6 @@ Reporte ..> EstadoReporte
 GestionReportes ..> AlmacenEvidencia
 
 ' Alineación visual
-IDirectorio -[hidden]right- IControlAcceso
-ICanales -[hidden]right- DespachadorNotificaciones
 Usuario -[hidden]down- ComunicacionController
 PoliticaAcceso -[hidden]right- IComunicacion
 GestionAnuncios -[hidden]right- GestionReportes
@@ -326,7 +302,7 @@ MensajeGlobal -[hidden]down- AvisoAutomatico
 legend bottom center
   <b>GRF</b>     <back:#E6F7F0> Dominio </back>     <back:#ECF3FF> Control </back>     <back:#EEEAFE> Interfaz </back>     <back:#F5F7FA> Datos </back>     <back:#FFF3D8> Estado </back>     ·     «GR…» identifica al grupo responsable.
   GRF registra el evento una vez y crea una notificación por destinatario activo. La aceptación del envío no implica lectura.
-  Condominio único alineado con GRB. GRB determina permisos y roles dinámicos; los contratos «propuesto» están pendientes de acuerdo.
+  Condominio único alineado con GRB. GRB determina permisos y roles dinámicos.
   El reporte admite evidencia opcional. Solo un administrador puede modificar anuncios o retirarlos con confirmación.
 endlegend
 @enduml
