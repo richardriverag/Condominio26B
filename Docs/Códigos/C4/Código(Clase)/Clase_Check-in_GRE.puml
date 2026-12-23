@@ -1,47 +1,82 @@
 @startuml "Condominio26B Módulo GRE Diagrama de Código: ControlGarita"
-title Condominio26B · Módulo GRE · Diagrama de Código: ControlGarita (C4 · Nivel 4)
-hide circle
-hide members
+title Condominio26B · GRE · Check-in y Control de Visitas (C4 · Nivel 4)
 
 top to bottom direction
+hide circle
+hide members
+hide empty members
 skinparam shadowing false
 skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
+skinparam roundCorner 8
 skinparam linetype polyline
-skinparam nodesep 50
-skinparam ranksep 60
+skinparam nodesep 40
+skinparam ranksep 52
 skinparam dpi 150
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 13
+skinparam classFontSize 14
+skinparam classFontStyle bold
+skinparam classFontColor #12324A
+skinparam stereotypeFontSize 11
+skinparam stereotypeFontColor #476681
+skinparam ArrowColor #47657B
+skinparam ArrowFontColor #314D5E
+skinparam ArrowFontSize 11
+skinparam ArrowThickness 1.1
 
+skinparam package {
+  BackgroundColor #FFFFFF
+  BorderColor #7393A6
+  FontStyle bold
+}
 skinparam class {
-  BackgroundColor #E8F5E9
-  BorderColor #2E7D32
-  BackgroundColor<<control>> #E3F2FD
-  BorderColor<<control>> #1565C0
+  BackgroundColor #E6F7F0
+  BorderColor #30846E
+  BackgroundColor<<control>> #ECF3FF
+  BorderColor<<control>> #3B69AF
+  BackgroundColor<<datos>> #F5F7FA
+  BorderColor<<datos>> #758CA4
+  BackgroundColor<<GRF>> #F5F7FA
+  BorderColor<<GRF>> #758CA4
 }
 skinparam interface {
-  BackgroundColor #F3E5F5
-  BorderColor #6A1B9A
+  BackgroundColor #EEEAFE
+  BorderColor #7656AC
 }
 skinparam enum {
-  BackgroundColor #FFF8E1
-  BorderColor #E65100
+  BackgroundColor #FFF3D8
+  BorderColor #BB8226
 }
 
-' ==================== 1. INTERFACES (PUERTOS Y CONTRATOS) ====================
+' ==================== 1. CONTRATOS EXTERNOS E INTERFACES ====================
 package "Contratos externos e interfaces de GRE" {
   interface IControlAcceso <<GRB>>
-  interface IContactoVisita <<GRB>>
+  interface IDirectorio <<GRB>>
   interface IInmuebles <<GRC>>
   interface IComunicacion <<GRF>>
+  class SolicitudComunicacion <<GRF>>
+  class ResultadoEnvio <<GRF>>
   interface IRelojServidor <<GRE>>
+
+  IControlAcceso -[hidden]right-> IDirectorio
+  IDirectorio -[hidden]right-> IInmuebles
+  IInmuebles -[hidden]right-> IComunicacion
+  IComunicacion -[hidden]right-> SolicitudComunicacion
+  SolicitudComunicacion -[hidden]right-> ResultadoEnvio
+  ResultadoEnvio -[hidden]right-> IRelojServidor
 }
 
-' ==================== 2. CONTROLADORES ====================
+' ==================== 2. COMPONENTES DE CONTROL ====================
 package "Componentes de Control (GRE)" {
   class ControlGarita <<control>>
   class PoliticaAccesoGRE <<control>>
   class GestionParqueadero <<control>>
   class AvisosVisita <<control>>
+
+  PoliticaAccesoGRE -[hidden]right-> ControlGarita
+  ControlGarita -[hidden]right-> GestionParqueadero
+  GestionParqueadero -[hidden]right-> AvisosVisita
 }
 
 ' ==================== 3. DOMINIO: INGRESOS, VISITAS Y AUDITORÍA ====================
@@ -49,6 +84,7 @@ package "Dominio · Check-in y Control de Visitas" {
   enum EstadoIngreso
   enum EstadoProgramacion
   enum EstadoParqueadero
+  enum TipoAlerta
 
   class Visitante
   class RegistroIngreso
@@ -56,13 +92,17 @@ package "Dominio · Check-in y Control de Visitas" {
   class AsignacionParqueadero
   class ParqueaderoVisita
   class LimiteParqueaderos
+  class AlertaEmergencia
   class AuditoriaCheckin
 }
 
 ' ==================== RELACIONES ====================
-' Control -> Interfaces externas / propias
+' Contratos y DTOs externos
+IComunicacion ..> SolicitudComunicacion
+IComunicacion ..> ResultadoEnvio
+
+' Control -> Interfaces y otros controladores
 ControlGarita .up.> PoliticaAccesoGRE
-ControlGarita .up.> IContactoVisita
 ControlGarita .up.> IRelojServidor
 ControlGarita .right.> GestionParqueadero
 ControlGarita .right.> AvisosVisita
@@ -70,6 +110,7 @@ ControlGarita .right.> AvisosVisita
 PoliticaAccesoGRE .up.> IControlAcceso
 PoliticaAccesoGRE .up.> IInmuebles
 AvisosVisita .up.> IComunicacion
+AvisosVisita .up.> IDirectorio
 
 ' Control -> Dominio
 ControlGarita --> RegistroIngreso
@@ -77,11 +118,13 @@ ControlGarita --> VisitaProgramada
 ControlGarita --> AuditoriaCheckin
 GestionParqueadero --> ParqueaderoVisita
 GestionParqueadero --> LimiteParqueaderos
+AvisosVisita --> AlertaEmergencia
 
 ' Relaciones de Dominio
 RegistroIngreso --> EstadoIngreso
 VisitaProgramada --> EstadoProgramacion
 ParqueaderoVisita --> EstadoParqueadero
+AlertaEmergencia --> TipoAlerta
 
 RegistroIngreso "0..*" --> "1" Visitante
 VisitaProgramada "0..*" --> "0..1" Visitante
@@ -90,4 +133,9 @@ VisitaProgramada "0..1" -- "0..1" RegistroIngreso : origina máx. 1
 RegistroIngreso "1" *-- "0..1" AsignacionParqueadero
 AsignacionParqueadero "0..*" --> "1" ParqueaderoVisita
 RegistroIngreso "1" --> "0..*" AuditoriaCheckin : registra
+
+legend bottom center
+  <b>GRE</b>     <back:#E6F7F0> Dominio </back>     <back:#ECF3FF> Control </back>     <back:#EEEAFE> Interfaz </back>     <back:#F5F7FA> Datos </back>     <back:#FFF3D8> Estado </back>     ·     «GR…» identifica al grupo responsable.
+  Vista de código C4 (Nivel 4) de GRE. Alineada con los contratos vigentes de GRB, GRC y GRF bajo condominio único.
+endlegend
 @enduml
