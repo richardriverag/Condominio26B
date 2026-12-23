@@ -1,160 +1,225 @@
-@startuml
-top to bottom direction
+@startuml C4_Nivel4_GestionInmuebles_GRC
+title Condominio26B · GRC · Gestión de inmuebles
+
+skinparam style strictuml
 skinparam classAttributeIconSize 0
-skinparam packageStyle rectangle
-skinparam linetype polyline
-skinparam nodesep 38
-skinparam ranksep 65
 skinparam shadowing false
 skinparam roundcorner 8
-skinparam backgroundColor #FFFFFF
-skinparam defaultFontName "Arial"
-skinparam defaultFontSize 11
+skinparam nodesep 30
+skinparam ranksep 45
 hide empty members
 hide circle
+skinparam defaultFontName DejaVu Sans
+skinparam defaultFontSize 13
+skinparam ArrowColor #4A5568
+skinparam ArrowThickness 1.2
 
-skinparam package {
-  BorderColor #94A3B8
-  BackgroundColor #F8FAFC
-  FontColor #0F172A
-  FontStyle bold
-  Padding 18
-}
-
-skinparam interface {
-  BackgroundColor #DBEAFE
-  BorderColor #1D4ED8
-  FontColor #1E3A8A
-}
-
+' --- Colores exactos del estilo GRD ---
 skinparam class {
-  BackgroundColor #DCFCE7
-  BorderColor #15803D
-  FontColor #14532D
-  BackgroundColor<<externo>> #DBEAFE
-  BorderColor<<externo>> #1D4ED8
-  FontColor<<externo>> #1E3A8A
-  BackgroundColor<<control>> #E0E7FF
-  BorderColor<<control>> #4338CA
-  FontColor<<control>> #1E1B4B
-  BackgroundColor<<repositorio>> #EDE9FE
-  BorderColor<<repositorio>> #6D28D9
-  FontColor<<repositorio>> #2E1065
+  BackgroundColor #ECF8F4
+  BorderColor #267764
+  FontColor #15374B
 }
-
+skinparam interface {
+  BackgroundColor #F0EBFF
+  BorderColor #8E6BC9
+  FontColor #2E1A5E
+}
 skinparam enum {
-  BackgroundColor #FEF3C7
-  BorderColor #B45309
-  FontColor #78350F
+  BackgroundColor #FFF4D8
+  BorderColor #D4A017
+  FontColor #5C4300
+}
+skinparam class<<control>> {
+  BackgroundColor #EAF2FF
+  BorderColor #3865A6
+  FontColor #102A43
+}
+skinparam class<<datos>> {
+  BackgroundColor #F4F6FA
+  BorderColor #6B7C93
+  FontColor #1F2933
+}
+skinparam class<<DTO>> {
+  BackgroundColor #F4F6FA
+  BorderColor #6B7C93
+  FontColor #1F2933
+}
+skinparam class<<GRF>> {
+  BackgroundColor #F4F6FA
+  BorderColor #6B7C93
+  FontColor #1F2933
+}
+skinparam class<<repositorio>> {
+  BackgroundColor #F0EBFF
+  BorderColor #8E6BC9
+  FontColor #2E1A5E
 }
 
-title Condominio26B · GRC · Diagrama de Código (C4 · Nivel 4)
+' =========================================================
+' 1. CONTRATOS EXTERNOS
+' =========================================================
+interface "IControlAcceso" as IControlAcceso <<GRB>>
+class "Usuario" as Usuario <<GRB>>
 
-package "Dominio y Estados (GRC)" as Dominio {
-  class Condominio
-  class Edificio
-  class Inmueble
-  class UnidadPrivativa
-  class EspacioComun
-  class RegistroPropiedad
-  class CasoFortuito
-  class RestriccionFisica
-  class Intervalo
-  class HistorialCambio
-  class AgendaInmueble
+interface "IComunicacion" as IComunicacion <<GRF>>
+class "SolicitudComunicacion" as SolCom <<GRF>>
+class "ResultadoEnvio" as ResEnvio <<GRF>>
 
-  enum EstadoFisico {
-    OPERATIVO
-    EN_REPARACION
-    FUERA_DE_SERVICIO
-  }
+interface "IPagosGRA" as IPagosGRA <<GRA>>
+class "OrdenCobro" as OrdenCobro <<GRA>> <<DTO>>
+class "ResultadoCobro" as ResultadoCobro <<GRA>> <<DTO>>
 
-  enum EstadoAgenda {
-    PENDIENTE_PAGO
-    CONFIRMADA
-    REPROGRAMADA
-    CANCELADA
-  }
+interface "IAfectacionReservas" as IAfectacion <<GRD>>
 
-  enum TipoUnidad {
-    DEPARTAMENTO_2D
-    DEPARTAMENTO_3D
-    SUITE
-    ESTUDIO
-    LOCAL_COMERCIAL
-  }
+' =========================================================
+' 2. INTERFACES PROPIAS DE GRC
+' =========================================================
+interface "IInmuebles" as IInmuebles <<GRC>>
+interface "IConsultaEspacios" as IConsultaEspacios <<GRC>>
+interface "IRestriccionesFisicas" as IRestricciones <<GRC>>
+interface "ICobroAgenda" as ICobroAgenda <<GRC>>
+interface "IAltaEspacios" as IAltaEspacios <<GRC>>
+interface "IRegistroCambios" as IRegistroCambios <<GRC>>
 
-  Condominio "1" --> "0..*" Edificio
-  Condominio "1" --> "0..*" Inmueble
-  Inmueble <|-- UnidadPrivativa
-  Inmueble <|-- EspacioComun
-  Inmueble "1" --> "0..*" RegistroPropiedad
-  Inmueble "1" --> "0..*" CasoFortuito
-  Inmueble "1" --> "0..*" RestriccionFisica
-  Inmueble "1" --> "0..*" HistorialCambio
-  UnidadPrivativa "1" --> "0..*" AgendaInmueble
-  RestriccionFisica "1" --> "1" Intervalo
-  AgendaInmueble "1" --> "1" Intervalo
-  Inmueble ..> EstadoFisico
-  AgendaInmueble ..> EstadoAgenda
-  UnidadPrivativa ..> TipoUnidad
-}
+' =========================================================
+' 3. CONTROLADORES Y REPOSITORIO
+' =========================================================
+class "ConsultaFisica" as ConsultaFisica <<control>>
+class "ControlInmuebles" as ControlInmuebles <<control>>
+class "ControlPropiedad" as ControlPropiedad <<control>>
+class "ControlMantenimiento" as ControlMantenimiento <<control>>
+class "ControlAgenda" as ControlAgenda <<control>>
+class "ControlCobroAgenda" as ControlCobroAgenda <<control>>
+class "AvisosInmueble" as AvisosInmueble <<control>>
+class "ControlReportes" as ControlReportes <<control>>
+class "RegistroCambios" as RegistroCambios <<control>>
+class "RepositorioInmueblesFirestore" as RepoFirestore <<repositorio>>
 
-package "Control y Persistencia (GRC)" as Control {
-  class "ControlInmuebles" as ControlInmuebles <<control>>
-  class "ControlAgenda" as ControlAgenda <<control>>
-  class "ConsultaFisica" as ConsultaFisica <<control>>
-  class "AvisosInmueble" as AvisosInmueble <<control>>
-  class "RepositorioInmueblesFirestore" as RepoInmuebles <<repositorio>>
+' =========================================================
+' 4. DATOS / DTOs
+' =========================================================
+class "AltaEspacio" as AltaEspacio <<datos>>
+class "FichaCatalogo" as FichaCatalogo <<datos>>
+class "FiltroCatalogo" as FiltroCatalogo <<datos>>
+class "FiltroCambios" as FiltroCambios <<datos>>
 
-  ControlInmuebles -[hidden]right-> ControlAgenda
-  ControlInmuebles -[hidden]down-> ConsultaFisica
-  ControlAgenda -[hidden]down-> AvisosInmueble
-  ConsultaFisica -[hidden]down-> RepoInmuebles
-  AvisosInmueble -[hidden]left-> RepoInmuebles
-}
+' =========================================================
+' 5. DOMINIO DE INMUEBLES
+' =========================================================
+class "Condominio" as Condominio
+class "CatalogoCondominio" as Catalogo
+class "Edificio" as Edificio
+abstract class "Inmueble" as Inmueble
+class "UnidadPrivativa" as UnidadPrivativa
+class "EspacioComun" as EspacioComun
+class "RegistroPropiedad" as RegistroPropiedad
+class "AgendaInmueble" as AgendaInmueble
+class "Incidencia" as Incidencia
+class "RestriccionFisica" as RestriccionFisica
+class "Intervalo" as Intervalo
+class "HistorialCambio" as HistorialCambio
 
-package "Contratos Externos e Interfaces" as Contratos {
-  interface "<<GRC>>\nIInmuebles" as IInmuebles
-  interface "<<GRB>>\nIControlAcceso" as IControlAcceso
-  interface "<<GRB>>\nIDirectorioUsuarios" as IDirectorioUsuarios
-  interface "<<GRA>>\nIPagosGRA" as IPagosGRA
-  class "<<GRA>>\nOrdenCobro" as OrdenCobro <<externo>>
-  class "<<GRA>>\nResultadoCobro" as ResultadoCobro <<externo>>
-  interface "<<GRF>>\nIComunicacion" as IComunicacion
-  class "<<GRF>>\nSolicitudComunicacion" as SolicitudComunicacion <<externo>>
+' Enumeraciones
+enum "ErrorInmueble" as ErrorInmueble
+enum "TipoUnidad" as TipoUnidad
+enum "TipoEspacio" as TipoEspacio
+enum "EstadoFisico" as EstadoFisico
+enum "TipoIncidencia" as TipoIncidencia
+enum "EstadoAgenda" as EstadoAgenda
 
-  IInmuebles -[hidden]right-> IControlAcceso
-  IControlAcceso -[hidden]right-> IDirectorioUsuarios
-  IDirectorioUsuarios -[hidden]right-> IPagosGRA
-  IInmuebles -[hidden]down-> OrdenCobro
-  OrdenCobro -[hidden]right-> ResultadoCobro
-  ResultadoCobro -[hidden]right-> IComunicacion
-  IComunicacion -[hidden]right-> SolicitudComunicacion
-}
+' =========================================================
+' RELACIONES (en flujo vertical natural)
+' =========================================================
+' Contratos externos (arriba)
+IControlAcceso .right.> Usuario
+IComunicacion .right.> SolCom
+IComunicacion ..> ResEnvio
+IPagosGRA .right.> OrdenCobro
+IPagosGRA ..> ResultadoCobro
+IInmuebles ..> ErrorInmueble
 
-Dominio -[hidden]down-> Control
-Control -[hidden]down-> Contratos
+' Controladores apuntando HACIA ARRIBA a contratos externos (igual que GRD)
+IControlAcceso <.. ControlInmuebles
+IControlAcceso <.. ControlPropiedad
+IControlAcceso <.. ControlMantenimiento
+IControlAcceso <.. ControlAgenda
+IControlAcceso <.. ControlReportes
 
-' Conexiones Dominio <-> Control y Persistencia
-RepoInmuebles --> Inmueble
-RepoInmuebles --> AgendaInmueble
-ControlInmuebles ..> RegistroPropiedad
-ControlInmuebles ..> CasoFortuito
-ControlInmuebles ..> HistorialCambio
-ControlAgenda ..> UnidadPrivativa
-ControlAgenda ..> RestriccionFisica
-ConsultaFisica ..> EspacioComun
+IComunicacion <.. AvisosInmueble
+IPagosGRA <.. ControlCobroAgenda
+IAfectacion <.. ControlMantenimiento
 
-' Conexiones Control y Persistencia <-> Contratos
-ConsultaFisica ..|> IInmuebles
-ControlInmuebles ..> IControlAcceso
-ControlInmuebles ..> IDirectorioUsuarios
-ControlAgenda ..> IControlAcceso
-ControlAgenda ..> IPagosGRA
-ControlAgenda ..> OrdenCobro
-ControlAgenda ..> ResultadoCobro
-AvisosInmueble ..> IComunicacion
-AvisosInmueble ..> SolicitudComunicacion
+' Implementaciones de interfaces GRC
+IInmuebles <|.. ConsultaFisica
+IConsultaEspacios <|.. ConsultaFisica
+IRestricciones <|.. ConsultaFisica
+ICobroAgenda <|.. ControlCobroAgenda
+IAltaEspacios <|.. RepoFirestore
+IRegistroCambios <|.. RegistroCambios
 
+' Relaciones entre controladores (cortas y directas)
+ControlInmuebles ..> IAltaEspacios
+ControlInmuebles ..> IRegistroCambios
+ControlInmuebles ..> AltaEspacio
+ControlInmuebles ..> Edificio
+ControlInmuebles ..> UnidadPrivativa
+ControlInmuebles ..> EspacioComun
+ControlInmuebles ..> Catalogo
+
+ConsultaFisica ..> Inmueble
+
+ControlPropiedad ..> RegistroPropiedad
+ControlPropiedad ..> IRegistroCambios
+
+ControlMantenimiento ..> Incidencia
+ControlMantenimiento ..> RestriccionFisica
+ControlMantenimiento ..> Inmueble
+ControlMantenimiento ..> AvisosInmueble
+ControlMantenimiento ..> IRegistroCambios
+
+ControlAgenda ..> AgendaInmueble
+ControlAgenda ..> IRestricciones
+ControlAgenda ..> ICobroAgenda
+ControlAgenda ..> AvisosInmueble
+ControlAgenda ..> IRegistroCambios
+
+ControlCobroAgenda ..> AgendaInmueble
+ControlCobroAgenda ..> AvisosInmueble
+ControlCobroAgenda ..> IRegistroCambios
+ControlCobroAgenda ..> ResultadoCobro
+
+ControlReportes ..> HistorialCambio
+ControlReportes ..> FiltroCambios
+RegistroCambios ..> HistorialCambio
+
+' Dominio (compacto en la parte inferior)
+Condominio "1" o-- "0..*" Edificio
+Condominio "1" *-- "1" Catalogo
+Catalogo "1" --> "0..*" Inmueble
+Catalogo ..> FichaCatalogo
+Catalogo ..> FiltroCatalogo
+
+Edificio "1" o-- "0..*" UnidadPrivativa
+Edificio "0..1" --> "0..*" EspacioComun
+
+Inmueble <|-- UnidadPrivativa
+Inmueble <|-- EspacioComun
+
+UnidadPrivativa ..> TipoUnidad
+EspacioComun ..> TipoEspacio
+Inmueble ..> EstadoFisico
+
+UnidadPrivativa "1" --> "0..*" RegistroPropiedad
+UnidadPrivativa "1" --> "0..*" AgendaInmueble
+AgendaInmueble ..> EstadoAgenda
+AgendaInmueble ..> ResultadoCobro
+
+Inmueble "1" --> "0..*" Incidencia
+Inmueble "1" --> "0..*" RestriccionFisica
+Inmueble "1" --> "0..*" HistorialCambio
+
+Incidencia "0..1" --> "0..*" RestriccionFisica
+Incidencia ..> TipoIncidencia
+RestriccionFisica "1" *-right- "1" Intervalo
 @enduml
