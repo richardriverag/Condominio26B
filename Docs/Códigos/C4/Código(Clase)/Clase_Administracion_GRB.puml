@@ -1,5 +1,5 @@
 @startuml
-title Condominio26B · Módulo GRB · Diagrama de Código (C4 · Nivel 4)
+title Condominio26B · Módulo GRB · Código (C4 · Nivel 4)
 
 top to bottom direction
 hide circle
@@ -8,149 +8,124 @@ hide empty members
 skinparam shadowing false
 skinparam roundCorner 8
 skinparam packageStyle rectangle
-skinparam linetype polyline
-skinparam nodesep 35
-skinparam ranksep 45
+skinparam linetype ortho
+skinparam nodesep 65
+skinparam ranksep 70
 skinparam padding 6
-skinparam ArrowColor #263238
-skinparam ArrowThickness 1.1
+skinparam ArrowColor #37474F
+skinparam ArrowThickness 1.15
 
-skinparam package {
-  BackgroundColor #FFFFFF
-  BorderColor #263238
-  FontStyle bold
-}
-skinparam class {
-  BackgroundColor #E8F5E9
-  BorderColor #2E7D32
-  BackgroundColor<<control>> #E3F2FD
-  BorderColor<<control>> #1565C0
-}
-skinparam interface {
-  BackgroundColor #EDE7F6
-  BorderColor #5E35B1
-}
-skinparam enum {
-  BackgroundColor #FFF8E1
-  BorderColor #F57F17
-}
+skinparam packageBackgroundColor #FAFAFA
+skinparam packageBorderColor #B0BEC5
+skinparam packageFontColor #37474F
+skinparam packageFontStyle bold
 
-' ==================== 1. INTERFACES Y CONTRATOS ====================
-package "Contratos externos e interfaces de GRB" {
-  interface IAutenticacion <<GRB>>
-  interface IComunicacion <<GRF>>
+skinparam classBackgroundColor #E8F5E9
+skinparam classBorderColor #2E7D32
+skinparam interfaceBackgroundColor #EDE7F6
+skinparam interfaceBorderColor #5E35B1
+skinparam enumBackgroundColor #FFF8E1
+skinparam enumBorderColor #F57F17
+
+' ==================== 01. CONTRATOS EXTERNOS ====================
+package "01. Contratos Externos" as P_EXT {
   interface IInmuebles <<GRC>>
-  interface IControlAcceso <<GRB>>
-  interface IDirectorio <<GRB>>
-  interface IContactoVisita <<GRB>>
-  interface ICanales <<GRB>>
+  interface IComunicacion <<GRF>>
+  class SolicitudComunicacion <<GRF>> #F5F5F5;line:616161
 
-  IAutenticacion -[hidden]right-> IComunicacion
-  IComunicacion -[hidden]right-> IInmuebles
-  IInmuebles -[hidden]right-> IControlAcceso
-  IControlAcceso -[hidden]right-> IDirectorio
-  IDirectorio -[hidden]right-> IContactoVisita
-  IContactoVisita -[hidden]right-> ICanales
+  IInmuebles -[hidden]right-> IComunicacion
+  IComunicacion .right.> SolicitudComunicacion
 }
 
-' ==================== 2. COMPONENTES DE CONTROL ====================
-package "Componentes de Control (GRB)" {
-  class ControlSesion <<control>>
-  class ControlUsuarios <<control>>
-  class ControlAcceso <<control>>
-  class Padron <<control>>
+' ==================== 02. INTERFACES PÚBLICAS DE GRB ====================
+package "02. Interfaces Públicas de GRB" as P_INT {
+  interface IAutenticacion <<GRB>>
+  interface IControlAcceso <<GRB>>
+
+  IAutenticacion -[hidden]right-> IControlAcceso
+}
+
+' Ancla única para mantener 01 sobre 02 sin cerrar el paso central
+IInmuebles -[hidden]down-> IAutenticacion
+
+' ==================== 03. CONTROLADORES (MVC) ====================
+package "03. Controladores (MVC)" as P_CTRL {
+  class ControlSesion <<control>> #E3F2FD;line:1565C0
+  class ControlUsuarios <<control>> #E3F2FD;line:1565C0
+  class ControlAcceso <<control>> #E3F2FD;line:1565C0
+  class ControlRoles <<control>> #E3F2FD;line:1565C0
 
   ControlSesion -[hidden]right-> ControlUsuarios
   ControlUsuarios -[hidden]right-> ControlAcceso
-  ControlAcceso -[hidden]right-> Padron
+  ControlAcceso -[hidden]right-> ControlRoles
 }
 
-' Conexiones Control -> Interfaces (alineadas verticalmente)
-ControlSesion .up.> IAutenticacion
-ControlSesion .up.> IComunicacion
-
+' Realizaciones y dependencias hacia contratos (líneas punteadas)
+ControlSesion .up.|> IAutenticacion
 ControlUsuarios .up.> IAutenticacion
-ControlUsuarios .up.> IComunicacion
 ControlUsuarios .up.> IInmuebles
+ControlUsuarios .up.> IComunicacion
 ControlUsuarios .up.> IControlAcceso
-
 ControlAcceso .up.|> IControlAcceso
+ControlRoles .up.> IControlAcceso
 
-Padron .up.> IControlAcceso
-Padron .up.|> IDirectorio
-Padron .up.|> IContactoVisita
-Padron .up.|> ICanales
-
-' ==================== 3. DOMINIO: IDENTIDAD Y SEGURIDAD ====================
-package "Dominio · Identidad, Seguridad y Preferencias" {
-  class TokenRecuperacion
+' ==================== 04. DOMINIO: IDENTIDAD Y SEGURIDAD ====================
+package "04. Dominio: Identidad y Seguridad" as P_DOM1 {
   class Credencial
   class Sesion
-  class Usuario <<GRB>>
+  class PreguntaSeguridad
   enum EstadoUsuario
-  class PreferenciasUsuario
-  class ContactoEmergencia
+  class Usuario <<GRB>>
 
-  Credencial "1" *-- "0..*" TokenRecuperacion
-  Usuario "1" *-- "1" Credencial
-  Usuario "1" *-- "0..*" Sesion
-  Usuario --> EstadoUsuario
-  Usuario "1" *-- "1" PreferenciasUsuario
-  Usuario "1" *-- "0..1" ContactoEmergencia
-
+  ' Fila superior: Credencial | Sesion
   Credencial -[hidden]right-> Sesion
-  Sesion -[hidden]right-> Usuario
-  Usuario -[hidden]right-> PreferenciasUsuario
-  PreferenciasUsuario -[hidden]right-> ContactoEmergencia
+
+  ' Fila inferior: PreguntaSeguridad | EstadoUsuario | Usuario
+  PreguntaSeguridad -[hidden]right-> EstadoUsuario
+  Usuario .left.> EstadoUsuario
+
+  Credencial "1" *-down- "1..*" PreguntaSeguridad
+  Usuario "1" *-up- "1" Credencial
+  Usuario "1" *-up- "0..*" Sesion
 }
 
-' Conexiones Control -> Dominio
-ControlSesion --> Credencial
-ControlSesion --> Sesion
-ControlSesion --> TokenRecuperacion
-ControlUsuarios --> Usuario
-ControlAcceso --> Usuario
-Padron --> Usuario
-
-' ==================== 4. DOMINIO: PERFILES, ROLES Y RESIDENCIA ====================
-package "Dominio · Perfiles, Roles y Residencia" {
-  class Residencia
-  abstract class AsignacionPerfil
+' ==================== 05. DOMINIO: ROLES, PERFILES Y RESIDENCIA ====================
+package "05. Dominio: Roles, Perfiles y Residencia" as P_DOM2 {
+  class AsignacionPerfil
   class Rol
+  class Residencia
   class Permiso
 
-  class Residente <<GRB>>
-  class Directiva <<GRB>>
-  class Administrador <<GRB>>
-  class Trabajador <<GRB>>
-
-  class Guardia <<GRB>>
-  class PersonalMantenimiento <<GRB>>
-
-  ' Fila superior: Residencia - AsignacionPerfil - Rol - Permiso
-  Residencia -[hidden]right-> AsignacionPerfil
+  ' Fila superior: AsignacionPerfil --> Rol
   AsignacionPerfil "0..*" -right-> "1" Rol
-  Rol "0..*" o-right- "0..*" Permiso
 
-  ' Fila intermedia: Herencia de AsignacionPerfil
-  Residente -up-|> AsignacionPerfil
-  Directiva -up-|> AsignacionPerfil
-  Administrador -up-|> AsignacionPerfil
-  Trabajador -up-|> AsignacionPerfil
-  Residente "0..*" -up- "1..*" Residencia
-
-  Residente -[hidden]right-> Directiva
-  Directiva -[hidden]right-> Administrador
-  Administrador -[hidden]right-> Trabajador
-
-  ' Fila inferior: Herencia de Trabajador
-  Guardia -up-|> Trabajador
-  PersonalMantenimiento -up-|> Trabajador
-  Guardia -[hidden]right-> PersonalMantenimiento
+  ' Fila inferior: Residencia | Permiso
+  AsignacionPerfil -[hidden]down-> Residencia
+  Rol "0..*" o-down- "0..*" Permiso
+  Residencia -[hidden]right-> Permiso
 }
 
-' Vínculos Usuario -> Residencia y Perfiles
-Usuario "1" *-- "0..*" Residencia
-Usuario "1" *-- "1..*" AsignacionPerfil
+' Alineación estricta por filas entre 04 y 05 (sin conflictos de nivel)
+Sesion -[hidden]right-> AsignacionPerfil
+Usuario "1" *-right- "0..*" Residencia
+Usuario "1" *-up- "1..*" AsignacionPerfil
+
+' Gestión de dominio desde controladores (líneas continuas hacia raíces/entidades principales)
+ControlSesion -down-> Credencial
+ControlSesion -down-> Sesion
+
+ControlUsuarios -down-> Usuario
+
+ControlAcceso -down-> Usuario
+ControlAcceso -down-> AsignacionPerfil
+
+ControlRoles -down-> AsignacionPerfil
+ControlRoles -down-> Rol
+
+' ==================== LEYENDA ====================
+legend bottom center
+  <back:#E8F5E9> Dominio </back>   <back:#E3F2FD> Control </back>   <back:#EDE7F6> Interfaz </back>   <back:#F5F5F5> Datos </back>   <back:#FFF8E1> Estado </back>
+  <b>Relaciones:</b>   ..|> implementa interfaz   ·   ..> depende de contrato/estado   ·   --> gestiona/asocia   ·   *-- composición   ·   o-- agregación
+endlegend
 
 @enduml
