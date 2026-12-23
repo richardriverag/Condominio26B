@@ -21,7 +21,7 @@ skinparam classFontColor #12324A
 skinparam classAttributeFontColor #1F3B4A
 skinparam classAttributeFontSize 12
 skinparam stereotypeFontSize 11
-skinparam stereotypeFontColor #476681s
+skinparam stereotypeFontColor #476681
 skinparam ArrowColor #47657B
 skinparam ArrowFontColor #314D5E
 skinparam ArrowFontSize 11
@@ -62,12 +62,12 @@ skinparam enum {
 ' ==================== 01 · CONTRATOS EXTERNOS ====================
 package "01 · Contratos externos (GRB · GRC · GRF)" as P1 #F5F3FD {
   class Usuario <<GRB>> {
-    - id : Id {readOnly}
-    - cedula : String {unique}
-    - nombre : String
-    - email : String {unique}
-    - telefono : String
-    - estado : EstadoUsuario
+- id : Id {readOnly}
+- cedula : String {unique}
+- nombre : String
+- email : String {unique}
+- telefono : String
+- estado : EstadoUsuario
     + estaActivo() : Boolean
     + actualizarDatos(nombre : String, tel : String)
   }
@@ -78,12 +78,6 @@ package "01 · Contratos externos (GRB · GRC · GRF)" as P1 #F5F3FD {
     + tienePermiso(userId : Id, cod : String) : Boolean
     + esAdministrador(userId : Id) : Boolean
     + esResidenteDeUnidad(userId : Id, unidadId : Id) : Boolean
-  }
-
-  interface IDirectorio <<GRB>> {
-    + activos() : Set<Id>
-    + usuariosPorRol(rol : String) : Set<Id>
-    + residentesDeUnidad(unidadId : Id) : Set<Id>
   }
 
   interface IInmuebles <<GRC>> {
@@ -186,37 +180,37 @@ package "03 · Controladores y servicios de GRE" as P3 #EFF6FD {
 ' ==================== 04 · DOMINIO: INGRESOS Y VISITAS ====================
 package "04 · Dominio: Ingresos y visitas" as P4 #F0F8F4 {
   class Visitante {
-    - id : Id
-    - cedula : String {unique}
-    - nombre : String
-    - telefono : String [0..1]
+- id : Id
+- cedula : String {unique}
+- nombre : String
+- telefono : String [0..1]
     + actualizarContacto(nombre : String, tel : String)
   }
 
   class RegistroIngreso {
-    - id : Id
-    - unidadDestinoId : Id
-    - guardiaIngresoId : Id
-    - guardiaSalidaId : Id [0..1]
-    - motivo : String
-    - placaVehiculo : String [0..1]
-    - entradaEn : Instante
-    - salidaEn : Instante [0..1]
-    - estado : EstadoIngreso
+- id : Id
+- unidadDestinoId : Id
+- guardiaIngresoId : Id
+- guardiaSalidaId : Id [0..1]
+- motivo : String
+- placaVehiculo : String [0..1]
+- entradaEn : Instante
+- salidaEn : Instante [0..1]
+- estado : EstadoIngreso
     + registrarSalida(guardiaId : Id, ahora : Instante)
     + estaEnCurso() : Boolean
   }
 
   class VisitaProgramada {
-    - id : Id
-    - unidadId : Id
-    - residenteAutorizaId : Id
-    - nombreVisitante : String
-    - cedulaVisitante : String [0..1]
-    - inicioValidez : Instante
-    - finValidez : Instante
-    - placaVehiculo : String [0..1]
-    - estado : EstadoProgramacion
+- id : Id
+- unidadId : Id
+- residenteAutorizaId : Id
+- nombreVisitante : String
+- cedulaVisitante : String [0..1]
+- inicioValidez : Instante
+- finValidez : Instante
+- placaVehiculo : String [0..1]
+- estado : EstadoProgramacion
     + esVigente(ahora : Instante) : Boolean
     + marcarUtilizada()
     + cancelar(motivo : String)
@@ -239,25 +233,25 @@ package "04 · Dominio: Ingresos y visitas" as P4 #F0F8F4 {
 ' ==================== 05 · DOMINIO: PARQUEADEROS DE VISITA ====================
 package "05 · Dominio: Parqueaderos de visita" as P5 #F0F8F4 {
   class ParqueaderoVisita {
-    - id : Id
-    - codigo : String {unique}
-    - estado : EstadoParqueadero
+- id : Id
+- codigo : String {unique}
+- estado : EstadoParqueadero
     + ocupar()
     + liberar()
     + estaLibre() : Boolean
   }
 
   class AsignacionParqueadero {
-    - id : Id
-    - placa : String
-    - asignadoEn : Instante
-    - liberadoEn : Instante [0..1]
+- id : Id
+- placa : String
+- asignadoEn : Instante
+- liberadoEn : Instante [0..1]
     + finalizar(ahora : Instante)
   }
 
   class LimiteParqueaderos {
-    - cuposMaximos : int
-    - ocupadosActuales : int
+- cuposMaximos : int
+- ocupadosActuales : int
     + tieneDisponibilidad() : Boolean
     + incrementarOcupacion()
     + decrementarOcupacion()
@@ -273,19 +267,19 @@ package "05 · Dominio: Parqueaderos de visita" as P5 #F0F8F4 {
 ' ==================== 06 · DOMINIO: ALERTAS Y AUDITORÍA ====================
 package "06 · Dominio: Alertas y auditoría" as P6 #F0F8F4 {
   class AlertaEmergencia {
-    - id : Id
-    - emisorId : Id
-    - tipo : TipoAlerta
-    - descripcion : String
-    - emitidaEn : Instante
+- id : Id
+- emisorId : Id
+- tipo : TipoAlerta
+- descripcion : String
+- emitidaEn : Instante
   }
 
   class AuditoriaCheckin {
-    - id : Id
-    - actorId : Id
-    - fechaHora : Instante
-    - accion : String
-    - detalle : String
+- id : Id
+- actorId : Id
+- fechaHora : Instante
+- accion : String
+- detalle : String
   }
 
   enum TipoAlerta {
@@ -306,7 +300,6 @@ IComunicacion ..> ResultadoEnvio
 PoliticaAccesoGRE .up.> IControlAcceso
 PoliticaAccesoGRE .up.> IInmuebles
 AvisosVisita .up.> IComunicacion
-AvisosVisita .up.> IDirectorio
 ControlGarita .up.> IRelojServidor
 ControlGarita .up.> IRepositorioCheckin
 
@@ -343,7 +336,7 @@ RegistroIngreso "1" --> "0..*" AuditoriaCheckin : registra
 legend bottom center
   <b>GRE</b>     <back:#E6F7F0> Dominio </back>     <back:#ECF3FF> Control </back>     <back:#EEEAFE> Interfaz </back>     <back:#F5F7FA> Datos </back>     <back:#FFF3D8> Estado </back>     ·     «GR…» identifica al grupo responsable.
   <b>Accesos e inmuebles</b> · Valida guardia, residente o administrador vía GRB (IControlAcceso) y vigencia de unidad vía GRC (IInmuebles) bajo condominio único.
-  <b>Notificaciones y alertas</b> · Resuelve destinatarios activos con GRB (IDirectorio) y despacha avisos de llegada (Tipo.VISITA) o alertas (Tipo.EMERGENCIA / Tipo.SEGURIDAD) vía GRF (IComunicacion).
+  <b>Notificaciones y alertas</b> · Despacha avisos de llegada (Tipo.VISITA) y alertas (Tipo.EMERGENCIA / Tipo.SEGURIDAD) vía GRF (IComunicacion).
   <b>Parqueaderos y trazabilidad</b> · Cada ingreso ocupa como máximo un cupo de visita y registra auditoría inmutable con sello de tiempo del servidor.
 endlegend
 @enduml

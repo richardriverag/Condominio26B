@@ -45,7 +45,7 @@ Container_Boundary(api_gre, "Backend de Condominio26B · Módulo GRE [Java 25 ·
 ' ==========================================
 ' COMPONENTES DE OTROS MÓDULOS Y BASE DE DATOS
 ' ==========================================
-Component_Ext(grb, "Módulo GRB · Usuarios y acceso", "IControlAcceso · IDirectorio", "Verifica identidad, permisos, pertenencia a unidad y resuelve destinatarios activos.")
+Component_Ext(grb, "Módulo GRB · Usuarios y acceso", "IControlAcceso", "Verifica identidad, estado activo, permisos y pertenencia a una unidad.")
 
 Component_Ext(grc, "Módulo GRC · Inmuebles", "IInmuebles", "Valida que la unidad de destino exista y se encuentre activa en el condominio.")
 
@@ -85,7 +85,6 @@ Rel_D(reloj_auditoria, datos, "Persiste evento\ninmutable")
 ' Integración con otros módulos y BD
 Rel_D(politica, grb, "Verifica permisos y\npertenencia a unidad", "IControlAcceso")
 Rel_D(politica, grc, "Valida unidad activa", "IInmuebles")
-Rel_D(avisos, grb, "Obtiene destinatarios\nactivos", "IDirectorio")
 Rel_D(avisos, grf, "Solicita envío\nde notificaciones", "IComunicacion")
 Rel_D(datos, db, "Lee y escribe tablas\nde GRE", "JDBC · TLS · TCP 1433")
 
