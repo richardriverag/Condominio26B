@@ -21,7 +21,7 @@ skinparam classFontColor #12324A
 skinparam classAttributeFontColor #1F3B4A
 skinparam classAttributeFontSize 12
 skinparam stereotypeFontSize 11
-skinparam stereotypeFontColor #476681
+skinparam stereotypeFontColor #476681s
 skinparam ArrowColor #47657B
 skinparam ArrowFontColor #314D5E
 skinparam ArrowFontSize 11
@@ -32,8 +32,7 @@ skinparam legendBackgroundColor #F4F8FB
 skinparam legendBorderColor #C4D4DF
 skinparam legendFontSize 12
 skinparam legendFontColor #294658
-skinparam dpi 150
-
+scale max 3900 width
 skinparam package {
   BorderColor #A9BAC9
   FontColor #173C55
