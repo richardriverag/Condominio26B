@@ -1,7 +1,5 @@
 @startuml GRF_Comunicacion
-' Condominio26B | Alineado con GRB (condominio único y roles dinámicos) | UTF-8.
-' Los estereotipos GRA-GRF identifican al módulo que define el tipo.
-' Id = String. Instante = fecha y hora.
+
 top to bottom direction
 hide empty members
 hide circle
