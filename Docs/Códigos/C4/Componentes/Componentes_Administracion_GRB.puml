@@ -1,55 +1,59 @@
 @startuml
+!pragma layout smetana
 !include <C4/C4_Component>
 
 LAYOUT_TOP_DOWN()
 LAYOUT_WITH_LEGEND()
 
-title Condominio26B · Módulo GRB · Diagrama de Componentes (C4 · Nivel 3)
+skinparam dpi 165
+skinparam packageTitleAlignment center
+skinparam nodesep 95
+skinparam ranksep 105
 
-Container(app, "Aplicación móvil", "Android · Kotlin", "Pantallas de inicio de sesión, recuperación, perfil y gestión de usuarios.")
+title Condominio26B · Módulo GRB · Componentes (C4 · Nivel 3)
 
-Container_Boundary(backend_grb, "Backend de Condominio26B · Módulo GRB [Cloud Functions for Firebase]") {
-  Component(ctrl_sesion, "ControlSesion", "Control · Cloud Function", "Gestiona inicio de sesión, cambio de clave temporal, bloqueo por intentos, código de recuperación (6 dígitos / 10 min) y cierre de sesión.")
-  Component(ctrl_usuarios, "ControlUsuarios", "Control · Cloud Function", "Registra usuarios, asigna perfiles, actualiza permisos, aplica baja lógica, gestiona residencias, preferencias y contacto de emergencia.")
-  Component(ctrl_acceso, "ControlAcceso", "Control · IControlAcceso", "Expone verificación de usuario activo, permisos por módulo/condominio y pertenencia de administradores y residentes.")
-  Component(padron, "Padron", "Control · IDirectorio, IContactoVisita, ICanales", "Resuelve búsquedas filtradas por permiso, directorios por condominio/unidad, contactos de emergencia y canales/horario de silencio.")
-  Component(adapt_auth, "AdaptadorAutenticacion", "Adaptador · IAutenticacion", "Encapsula la creación de cuentas, validación, cambio de clave y revocación de sesiones contra Firebase.")
-  Component(repo_grb, "RepositorioGRB", "Persistencia · Admin SDK", "Lee y persiste usuarios, credenciales, sesiones, tokens, perfiles, roles, permisos, residencias y preferencias.")
+Container(app, "Aplicación de escritorio", "Java 25 · Swing", "Presenta las pantallas de inicio de sesión, clave inicial, recuperación por preguntas de seguridad y gestión de usuarios, roles y permisos.")
+Component_Ext(mod_consumidores, "Módulos consumidores\n(GRA, GRC, GRD, GRE, GRF)", "Java 25 · Spring Boot", "Consumen validaciones de usuario activo, permisos y pertenencia a unidad.")
+
+Container_Boundary(api_grb, "Backend de Condominio26B · Módulo GRB [Java 25 · Spring Boot]") {
+    Component(ctrl_sesion, "ControlSesion", "Spring Service / Controller · IAutenticacion", "Gestiona inicio de sesión, creación de clave inicial y preguntas de seguridad, bloqueo de 15 min tras 3 fallos, recuperación local y cierre/revocación de sesiones.")
+    Component(ctrl_usuarios, "ControlUsuarios", "Spring Service / Controller", "Registra usuarios, actualiza datos personales, aplica baja lógica (INACTIVO) y gestiona cambios de residencia en las unidades del condominio.")
+    Component(ctrl_acceso, "ControlAcceso", "Spring Service · IControlAcceso", "Resuelve el usuario actual, valida estado activo, permisos por código y pertenencia de administradores o residentes a una unidad.")
+    Component(ctrl_roles, "ControlRoles", "Spring Service / Controller", "Crea roles, administra permisos y gestiona las asignaciones de perfil vigentes e históricas mediante composición.")
+    Component(repo_grb, "RepositorioGRB", "Spring Data JPA", "Lee y persiste usuarios, credenciales, preguntas de seguridad, sesiones, residencias, asignaciones de perfil, roles y permisos.")
 }
 
-Component_Ext(mod_consumidores, "Módulos consumidores (GRA, GRC, GRD, GRE, GRF)", "Cloud Functions", "Consumen validaciones de acceso, directorios, contacto de emergencia y canales de notificación.")
-Component_Ext(mod_grc, "Módulo GRC · Inmuebles", "IInmuebles", "Valida si un condominio o unidad existe y se encuentra activo.")
-Component_Ext(mod_grf, "Módulo GRF · Comunicación", "IComunicacion", "Recibe solicitudes de avisos de bienvenida y seguridad para despachar por FCM.")
+Component_Ext(mod_grc, "Módulo GRC · Inmuebles", "IInmuebles", "Valida que la unidad del condominio exista y se encuentre activa.")
+Component_Ext(mod_grf, "Módulo GRF · Comunicación", "IComunicacion", "Recibe solicitudes de avisos internos asociados al registro y gestión de cuentas.")
+ContainerDb(db, "condominioB", "Azure SQL Database", "Centraliza las tablas de usuarios, credenciales, preguntas de seguridad, sesiones, residencias, perfiles, roles y permisos.")
 
-System_Ext(firebase_auth, "Firebase Authentication", "Autentica identidades, gestiona cuentas y revoca tokens de sesión.")
-ContainerDb(firestore, "Base de datos", "Cloud Firestore", "Almacena usuarios, roles, permisos, perfiles, residencias, sesiones y preferencias.")
+' --- Entradas al módulo GRB ---
+Rel_D(app, ctrl_sesion, "Solicita login, clave inicial,\nrecuperación y cierre", "HTTPS · JSON")
+Rel_D(app, ctrl_usuarios, "Solicita altas, edición,\nbaja lógica y residencia", "HTTPS · JSON")
+Rel_D(app, ctrl_roles, "Solicita gestión de roles,\npermisos y perfiles", "HTTPS · JSON")
+Rel_D(mod_consumidores, ctrl_acceso, "Valida permisos y\npertenencia a unidad", "IControlAcceso")
 
-' --- Interacciones desde la App y otros módulos ---
-Rel(app, ctrl_sesion, "Solicita login, recuperación y cierre", "HTTPS / Token")
-Rel(app, ctrl_usuarios, "Solicita altas, cambios y perfil", "HTTPS / Token")
-Rel(app, padron, "Consulta padrón de usuarios", "HTTPS / Token")
+' --- Colaboración interna en GRB (DIP) ---
+Rel_L(ctrl_usuarios, ctrl_sesion, "Revoca sesiones\nal dar baja", "IAutenticacion")
+Rel_R(ctrl_usuarios, ctrl_acceso, "Verifica permisos\ndel actor", "IControlAcceso")
+Rel_L(ctrl_roles, ctrl_acceso, "Verifica permisos\ndel actor", "IControlAcceso")
 
-Rel(mod_consumidores, ctrl_acceso, "Valida permisos y pertenencia", "IControlAcceso")
-Rel(mod_consumidores, padron, "Consulta audiencias, contacto y canales", "IDirectorio / IContactoVisita / ICanales")
+Rel_D(ctrl_sesion, repo_grb, "Lee y guarda credenciales,\npreguntas y sesiones")
+Rel_D(ctrl_usuarios, repo_grb, "Lee y actualiza usuarios\ny residencias")
+Rel_D(ctrl_acceso, repo_grb, "Consulta estado, perfiles\nvigentes y permisos")
+Rel_D(ctrl_roles, repo_grb, "Persiste roles, permisos\ny asignaciones de perfil")
 
-' --- Interacciones internas del módulo GRB ---
-Rel(ctrl_usuarios, ctrl_acceso, "Comprueba permisos del actor", "IControlAcceso")
-Rel(padron, ctrl_acceso, "Filtra campos según permiso", "IControlAcceso")
+' --- Salidas hacia contratos externos y base de datos ---
+Rel_D(ctrl_usuarios, mod_grc, "Valida unidad activa", "IInmuebles")
+Rel_D(ctrl_usuarios, mod_grf, "Envía avisos internos", "IComunicacion")
+Rel_D(repo_grb, db, "Lee y actualiza tablas\nde GRB", "JDBC · TLS · TCP 1433")
 
-Rel(ctrl_sesion, adapt_auth, "Valida, cambia clave y revoca", "IAutenticacion")
-Rel(ctrl_usuarios, adapt_auth, "Crea cuenta y revoca al dar baja", "IAutenticacion")
+Lay_R(app, mod_consumidores)
+Lay_R(ctrl_sesion, ctrl_usuarios)
+Lay_R(ctrl_usuarios, ctrl_acceso)
+Lay_R(ctrl_acceso, ctrl_roles)
+Lay_R(mod_grc, mod_grf)
+Lay_R(mod_grf, db)
 
-Rel(ctrl_sesion, repo_grb, "Gestiona credenciales, sesiones y tokens")
-Rel(ctrl_usuarios, repo_grb, "Persiste usuarios, perfiles y permisos")
-Rel(ctrl_acceso, repo_grb, "Consulta estado, perfiles y roles")
-Rel(padron, repo_grb, "Consulta usuarios, residencias y canales")
-
-' --- Interacciones hacia módulos externos y contenedores ---
-Rel(ctrl_usuarios, mod_grc, "Valida condominio y unidad", "IInmuebles")
-Rel(ctrl_sesion, mod_grf, "Envía aviso de seguridad", "IComunicacion")
-Rel(ctrl_usuarios, mod_grf, "Envía aviso de bienvenida", "IComunicacion")
-
-Rel(adapt_auth, firebase_auth, "Administra cuentas y tokens", "Admin SDK")
-Rel(repo_grb, firestore, "Lee y escribe colecciones GRB", "Admin SDK")
-
+footer **Administración**   SQL Server Management Studio     |     **Prototipos**   Figma     |     **Versiones**   GitHub
 @enduml

@@ -1,328 +1,324 @@
-@startuml GRF_Comunicacion
-' Condominio26B | Alineado con GRB (condominio único y roles dinámicos) | UTF-8.
-' Los estereotipos GRA-GRF identifican al módulo que define el tipo.
-' Id = String. Instante = fecha y hora.
+@startuml Clase_Comunicacion_GRF_Ordenado
+' Condominio26B | GRF · Comunicación y notificaciones | Flujo vertical sin cruces | UTF-8.
 top to bottom direction
 hide empty members
 hide circle
 skinparam shadowing false
 skinparam classAttributeIconSize 0
 skinparam roundcorner 7
-skinparam linetype polyline
-skinparam nodesep 34
-skinparam ranksep 48
+skinparam nodesep 45
+skinparam ranksep 60
+skinparam packagePadding 20
 skinparam defaultFontName SansSerif
-skinparam defaultFontSize 13
-skinparam classFontSize 15
+skinparam defaultFontSize 12
+skinparam classFontSize 14
 skinparam classFontStyle bold
 skinparam classFontColor #12324A
 skinparam classAttributeFontColor #1F3B4A
-skinparam classAttributeFontSize 13
+skinparam classAttributeFontSize 12
 skinparam stereotypeFontSize 11
 skinparam stereotypeFontColor #476681
 skinparam ArrowColor #47657B
 skinparam ArrowFontColor #314D5E
-skinparam ArrowFontSize 12
+skinparam ArrowFontSize 11
 skinparam ArrowThickness 1.15
-skinparam TitleFontSize 23
+skinparam TitleFontSize 21
 skinparam TitleFontColor #133952
 skinparam legendBackgroundColor #F4F8FB
 skinparam legendBorderColor #C4D4DF
-skinparam legendFontSize 13
+skinparam legendFontSize 12
 skinparam legendFontColor #294658
-skinparam padding 1
-skinparam svgLinkTarget _blank
+skinparam padding 4
 skinparam dpi 150
 
 title GRF   /   Comunicación y notificaciones     ·     Condominio26B
 
-' Fila 1: Contratos con GRB, puerto de despacho y estado
-class Usuario <<GRB>> #E6F7F0;line:30846E {
-  - id : Id {readOnly}
-  - cedula : String {unique}
-  - nombre : String
-  - email : String {unique}
-  - telefono : String
-  - estado : EstadoUsuario
-  + estaActivo() : Boolean
-  + actualizarDatos(nombre : String, tel : String)
+' =========================================================================
+' NIVEL 1 (ARRIBA): Contratos externos (01) + Interfaces y DTOs (02)
+' =========================================================================
+rectangle "01 - Contratos externos (GRB)" #F8F9FD;line:A4B5C4;line.dashed {
+  class Usuario <<GRB>> #E6F7F0;line:30846E {
+    - id : Id {readOnly}
+    - cedula : String {unique}
+    - nombre : String
+    - email : String {unique}
+    - telefono : String
+    - estado : EstadoUsuario
+    + estaActivo() : Boolean
+    + actualizarDatos(nombre : String, tel : String)
+  }
+
+  interface IControlAcceso <<GRB>> #EEEAFE;line:7656AC {
+    + usuarioActual() : Usuario
+    + estaActivo(userId : Id) : Boolean
+    + tienePermiso(userId : Id, cod : String) : Boolean
+    + esAdministrador(userId : Id) : Boolean
+    + esResidenteDeUnidad(userId : Id, unidadId : Id) : Boolean
+  }
+
+  interface IDirectorio <<GRB · propuesto>> #EEEAFE;line:7656AC {
+    + activos() : Set<Id>
+    + usuariosPorRol(rol : String) : Set<Id>
+    + residentesDeUnidad(unidadId : Id) : Set<Id>
+  }
+
+  interface ICanales <<GRB · propuesto>> #EEEAFE;line:7656AC {
+    + canalesDe(id : Id) : Set<Canal>
+    + enSilencio(id : Id, momento : Instante) : Boolean
+    + destino(id : Id, canal : Canal) : String
+  }
+
+  enum Canal #FFF3D8;line:BB8226 {
+    EMAIL
+    SMS
+    PUSH
+    APP
+  }
 }
 
-interface IControlAcceso <<GRB>> #EEEAFE;line:7656AC {
-  + usuarioActual() : Usuario
-  + estaActivo(userId : Id) : Boolean
-  + tienePermiso(userId : Id, cod : String) : Boolean
-  + esAdministrador(userId : Id) : Boolean
-  + esResidenteDeUnidad(userId : Id, unidadId : Id) : Boolean
+rectangle "02 - Interfaces y DTOs de GRF" #F9F7FE;line:B3A4D4;line.dashed {
+  interface IComunicacion <<GRF>> #EEEAFE;line:7656AC {
+    + enviar(solicitud : SolicitudComunicacion) : ResultadoEnvio
+  }
+
+  interface DespachadorNotificaciones #EEEAFE;line:7656AC {
+    + despachar(aviso : Notificacion, contenido : String) : Boolean
+  }
+
+  class SolicitudComunicacion <<GRF>> #F5F7FA;line:758CA4 {
+    + claveEvento : String {readOnly}
+    + tipo : Tipo {readOnly}
+    + texto : String {readOnly}
+    + destinatarios : Set<Id> {readOnly}
+    + referencia : String [0..1] {readOnly}
+  }
+
+  class ResultadoEnvio <<GRF>> #F5F7FA;line:758CA4 {
+    + comunicacionId : Id {readOnly}
+    + contenido : String {readOnly}
+    + fecha : Instante {readOnly}
+  }
+
+  enum Tipo #FFF3D8;line:BB8226 {
+    RESIDENTES
+    TRABAJADORES
+    GLOBAL
+    ASAMBLEA
+    DIRECTO
+    PAGO
+    CUENTA
+    INMUEBLE
+    RESERVA
+    VISITA
+    EMERGENCIA
+    SIMULACRO
+    SEGURIDAD
+    BIENVENIDA
+  }
 }
 
-interface IDirectorio <<GRB · propuesto>> #EEEAFE;line:7656AC {
-  + activos() : Set<Id>
-  + usuariosPorRol(rol : String) : Set<Id>
-  + residentesDeUnidad(unidadId : Id) : Set<Id>
+' =========================================================================
+' NIVEL 2 (CENTRO): Controladores y servicios (todo el ancho)
+' =========================================================================
+rectangle "03 - Controladores y servicios de GRF" #F2F7FF;line:A2B8D8;line.dashed {
+  class PoliticaAcceso <<control>> #ECF3FF;line:3B69AF {
+    + autorizar(s : SolicitudComunicacion)
+    + autorizarAccion(cod : String)
+    + resolverDestinatarios(s : SolicitudComunicacion) : Set<Id>
+  }
+
+  class ComunicacionController <<control>> #ECF3FF;line:3B69AF {
+    + enviar(solicitud : SolicitudComunicacion) : ResultadoEnvio
+    + bandeja() : List<Notificacion>
+    + leer(id : Id)
+    + reportar(texto : String) : Id
+  }
+
+  class Distribucion <<control>> #ECF3FF;line:3B69AF {
+    + enviar(solicitud : SolicitudComunicacion) : ResultadoEnvio
+    + notificarPendientes()
+    + reintentar(id : Id)
+  }
+
+  class GestionAnuncios <<control>> #ECF3FF;line:3B69AF {
+    + modificar(id : Id, titulo : String, texto : String)
+    + eliminar(id : Id, confirmado : Boolean)
+  }
+
+  class GestionReportes <<control>> #ECF3FF;line:3B69AF {
+    + crear(texto : String) : Reporte
+    + adjuntar(id : Id, archivo : Evidencia)
+  }
+
+  PoliticaAcceso -[hidden]right-> ComunicacionController
+  ComunicacionController -[hidden]right-> Distribucion
+  ComunicacionController -[hidden]down-> GestionAnuncios
+  Distribucion -[hidden]down-> GestionReportes
 }
 
-interface ICanales <<GRB · propuesto>> #EEEAFE;line:7656AC {
-  + canalesDe(id : Id) : Set<Canal>
-  + enSilencio(id : Id, momento : Instante) : Boolean
-  + destino(id : Id, canal : Canal) : String
+' =========================================================================
+' NIVEL 3 (ABAJO): Dominio (04, 05, 06) directamente debajo de 03
+' =========================================================================
+rectangle "04 - Registro de eventos y notificaciones" #F4FAF7;line:A0C8B6;line.dashed {
+  class RegistroComunicacion #E6F7F0;line:30846E {
+    - id : Id
+    - claveEvento : String {unique}
+    - remitenteId : Id [0..1]
+    - moduloOrigen : ModuloOrigen
+    - contenido : String
+    - fecha : Instante
+    - tipo : Tipo
+  }
+
+  class Notificacion #E6F7F0;line:30846E {
+    - id : Id
+    - destinatarioId : Id
+    - estado : Estado
+    - enviadaEn : Instante [0..1]
+    - leidaEn : Instante [0..1]
+    + marcarEnviada()
+    + marcarLeida(fecha : Instante)
+    + registrarFallo()
+  }
+
+  interface RepositorioComunicaciones #EEEAFE;line:7656AC {
+    + registrarUnaVez(registro : RegistroComunicacion) : ResultadoEnvio
+    + pendientes() : List<Notificacion>
+  }
+
+  enum Estado #FFF3D8;line:BB8226 {
+    PENDIENTE
+    ENVIADA
+    LEIDA
+    FALLIDA
+  }
 }
 
-interface DespachadorNotificaciones #EEEAFE;line:7656AC {
-  + despachar(aviso : Notificacion, contenido : String) : Boolean
+rectangle "05 - Tablón de anuncios y reportes" #FDF9F2;line:D8C29E;line.dashed {
+  class AnuncioGeneral #E6F7F0;line:30846E {
+    - id : Id
+    - titulo : String
+    - texto : String
+    - estado : EstadoAnuncio
+    + modificar(titulo : String, texto : String)
+    + eliminar(confirmado : Boolean)
+  }
+
+  class Reporte #E6F7F0;line:30846E {
+    - id : Id
+    - autorId : Id
+    - texto : String
+    - fecha : Instante
+    - estado : EstadoReporte
+    + adjuntar(evidencia : Evidencia)
+  }
+
+  class Evidencia #E6F7F0;line:30846E {
+    - id : Id
+    - archivoRef : String
+    - formato : String
+    - tamano : Long
+    + esValida() : Boolean
+  }
+
+  enum EstadoAnuncio #FFF3D8;line:BB8226 {
+    ACTIVO
+    MODIFICADO
+    ELIMINADO
+  }
+
+  enum EstadoReporte #FFF3D8;line:BB8226 {
+    ABIERTO
+    CERRADO
+  }
+
+  interface AlmacenEvidencia #EEEAFE;line:7656AC {
+    + guardar(archivo : Evidencia) : String
+  }
 }
 
-enum Estado #FFF3D8;line:BB8226 {
-  PENDIENTE
-  ENVIADA
-  LEIDA
-  FALLIDA
+rectangle "06 - Estrategias de generación de contenidos" #F5FBFD;line:9EC0D2;line.dashed {
+  interface Comunicacion <<GRF>> #EEEAFE;line:7656AC {
+    + generarContenido() : String
+  }
+
+  class MensajeResidente #E6F7F0;line:30846E {
+    - destinatarios : Set<Id>
+    - texto : String
+    + generarContenido() : String
+  }
+
+  class ComunicadoTrabajador #E6F7F0;line:30846E {
+    - destinatarios : Set<Id>
+    - texto : String
+    + generarContenido() : String
+  }
+
+  class MensajeGlobal #E6F7F0;line:30846E {
+    - texto : String
+    + generarContenido() : String
+  }
+
+  class MensajeDirecto #E6F7F0;line:30846E {
+    - destinatarioId : Id
+    - texto : String
+    + generarContenido() : String
+  }
+
+  class AvisoAutomatico #E6F7F0;line:30846E {
+    - referencia : String
+    - texto : String
+    + generarContenido() : String
+  }
 }
 
-' Fila 2: Controladores, contrato público y núcleo de envío
-class ComunicacionController <<control>> #ECF3FF;line:3B69AF {
-  + enviar(solicitud : SolicitudComunicacion) : ResultadoEnvio
-  + bandeja() : List<Notificacion>
-  + leer(id : Id)
-  + reportar(texto : String) : Id
-}
+' =========================================================================
+' RELACIONES (flujo natural de arriba a abajo, sin arcos largos)
+' =========================================================================
 
-class PoliticaAcceso <<control>> #ECF3FF;line:3B69AF {
-  + autorizar(s : SolicitudComunicacion)
-  + autorizarAccion(cod : String)
-  + resolverDestinatarios(s : SolicitudComunicacion) : Set<Id>
-}
-
-interface IComunicacion <<GRF>> #EEEAFE;line:7656AC {
-  + enviar(solicitud : SolicitudComunicacion) : ResultadoEnvio
-}
-
-class Distribucion <<control>> #ECF3FF;line:3B69AF {
-  + enviar(solicitud : SolicitudComunicacion) : ResultadoEnvio
-  + notificarPendientes()
-  + reintentar(id : Id)
-}
-
-class RegistroComunicacion #E6F7F0;line:30846E {
-  - id : Id
-  - claveEvento : String {unique}
-  - remitenteId : Id [0..1]
-  - moduloOrigen : ModuloOrigen
-  - contenido : String
-  - fecha : Instante
-  - tipo : Tipo
-}
-
-class Notificacion #E6F7F0;line:30846E {
-  - id : Id
-  - destinatarioId : Id
-  - estado : Estado
-  - enviadaEn : Instante [0..1]
-  - leidaEn : Instante [0..1]
-  + marcarEnviada()
-  + marcarLeida(fecha : Instante)
-  + registrarFallo()
-}
-
-' Fila 3: Gestión de tablón, DTOs, repositorio y estrategia
-class GestionAnuncios <<control>> #ECF3FF;line:3B69AF {
-  + modificar(id : Id, titulo : String, texto : String)
-  + eliminar(id : Id, confirmado : Boolean)
-}
-
-class GestionReportes <<control>> #ECF3FF;line:3B69AF {
-  + crear(texto : String) : Reporte
-  + adjuntar(id : Id, archivo : Evidencia)
-}
-
-class SolicitudComunicacion <<GRF>> #F5F7FA;line:758CA4 {
-  + claveEvento : String {readOnly}
-  + tipo : Tipo {readOnly}
-  + texto : String {readOnly}
-  + destinatarios : Set<Id> {readOnly}
-  + referencia : String [0..1] {readOnly}
-}
-
-class ResultadoEnvio <<GRF>> #F5F7FA;line:758CA4 {
-  + comunicacionId : Id {readOnly}
-  + contenido : String {readOnly}
-  + fecha : Instante {readOnly}
-}
-
-interface RepositorioComunicaciones #EEEAFE;line:7656AC {
-  + registrarUnaVez(registro : RegistroComunicacion) : ResultadoEnvio
-  + pendientes() : List<Notificacion>
-}
-
-interface Comunicacion <<GRF>> #EEEAFE;line:7656AC {
-  + generarContenido() : String
-}
-
-' Fila 4: Entidades de tablón, Tipo y estrategias concretas
-class AnuncioGeneral #E6F7F0;line:30846E {
-  - id : Id
-  - titulo : String
-  - texto : String
-  - estado : EstadoAnuncio
-  + modificar(titulo : String, texto : String)
-  + eliminar(confirmado : Boolean)
-}
-
-class Reporte #E6F7F0;line:30846E {
-  - id : Id
-  - autorId : Id
-  - texto : String
-  - fecha : Instante
-  - estado : EstadoReporte
-  + adjuntar(evidencia : Evidencia)
-}
-
-enum Tipo #FFF3D8;line:BB8226 {
-  RESIDENTES
-  TRABAJADORES
-  GLOBAL
-  ASAMBLEA
-  DIRECTO
-  PAGO
-  CUENTA
-  INMUEBLE
-  RESERVA
-  VISITA
-  EMERGENCIA
-  SIMULACRO
-  SEGURIDAD
-  BIENVENIDA
-}
-
-class MensajeResidente #E6F7F0;line:30846E {
-  - destinatarios : Set<Id>
-  - texto : String
-  + generarContenido() : String
-}
-
-class ComunicadoTrabajador #E6F7F0;line:30846E {
-  - destinatarios : Set<Id>
-  - texto : String
-  + generarContenido() : String
-}
-
-class MensajeGlobal #E6F7F0;line:30846E {
-  - texto : String
-  + generarContenido() : String
-}
-
-' Fila 5: Estados, Canal, Evidencia y estrategias restantes
-enum Canal #FFF3D8;line:BB8226 {
-  EMAIL
-  SMS
-  PUSH
-  APP
-}
-
-enum EstadoAnuncio #FFF3D8;line:BB8226 {
-  ACTIVO
-  MODIFICADO
-  ELIMINADO
-}
-
-enum EstadoReporte #FFF3D8;line:BB8226 {
-  ABIERTO
-  CERRADO
-}
-
-class Evidencia #E6F7F0;line:30846E {
-  - id : Id
-  - archivoRef : String
-  - formato : String
-  - tamano : Long
-  + esValida() : Boolean
-}
-
-interface AlmacenEvidencia #EEEAFE;line:7656AC {
-  + guardar(archivo : Evidencia) : String
-}
-
-class MensajeDirecto #E6F7F0;line:30846E {
-  - destinatarioId : Id
-  - texto : String
-  + generarContenido() : String
-}
-
-class AvisoAutomatico #E6F7F0;line:30846E {
-  - referencia : String
-  - texto : String
-  + generarContenido() : String
-}
-
-' Relaciones del modelo
+' Nivel 1 internas
 IControlAcceso .left.> Usuario
-ICanales ..> Canal
-IComunicacion ..> SolicitudComunicacion
-IComunicacion ..> ResultadoEnvio
-ComunicacionController .right.> IComunicacion
-ComunicacionController ..> GestionAnuncios
-ComunicacionController ..> GestionReportes
-PoliticaAcceso .up.> IControlAcceso
-PoliticaAcceso .up.> IDirectorio
-Distribucion .left.> PoliticaAcceso
-Distribucion .left.|> IComunicacion
-Distribucion .up.> ICanales
-Distribucion .up.> DespachadorNotificaciones
-Distribucion .right.> RegistroComunicacion
-Distribucion ..> RepositorioComunicaciones
-SolicitudComunicacion ..> Tipo
-RegistroComunicacion "1" *-right- "1..*" Notificacion
-RegistroComunicacion "1" --> "1" Comunicacion
-Notificacion .up.> Estado
-MensajeResidente .up.|> Comunicacion
-ComunicadoTrabajador .up.|> Comunicacion
-MensajeGlobal .up.|> Comunicacion
-MensajeDirecto .up.|> Comunicacion
-AvisoAutomatico .up.|> Comunicacion
-GestionAnuncios ..> AnuncioGeneral
-GestionAnuncios .up.> PoliticaAcceso
-GestionReportes .up.> PoliticaAcceso
-AnuncioGeneral ..> EstadoAnuncio
-GestionReportes ..> Reporte
-Reporte "1" *-- "0..*" Evidencia
-Reporte ..> EstadoReporte
-GestionReportes ..> AlmacenEvidencia
+ICanales .right.> Canal
+IComunicacion .down.> SolicitudComunicacion
+IComunicacion .down.> ResultadoEnvio
+SolicitudComunicacion .right.> Tipo
 
-' Alineación visual, sin semántica de dominio
-IControlAcceso -[hidden]right- IDirectorio
-IDirectorio -[hidden]right- ICanales
-ICanales -[hidden]right- DespachadorNotificaciones
-DespachadorNotificaciones -[hidden]right- Estado
-ComunicacionController -[hidden]right- PoliticaAcceso
-PoliticaAcceso -[hidden]right- IComunicacion
-GestionAnuncios -[hidden]right- GestionReportes
-GestionReportes -[hidden]right- SolicitudComunicacion
-SolicitudComunicacion -[hidden]right- ResultadoEnvio
-ResultadoEnvio -[hidden]right- RepositorioComunicaciones
-RepositorioComunicaciones -[hidden]right- Comunicacion
-AnuncioGeneral -[hidden]right- Reporte
-Reporte -[hidden]right- Tipo
-Tipo -[hidden]right- MensajeResidente
-MensajeResidente -[hidden]right- ComunicadoTrabajador
-ComunicadoTrabajador -[hidden]right- MensajeGlobal
-Canal -[hidden]right- EstadoAnuncio
-EstadoAnuncio -[hidden]right- EstadoReporte
-EstadoReporte -[hidden]right- Evidencia
-Evidencia -[hidden]right- AlmacenEvidencia
-AlmacenEvidencia -[hidden]right- MensajeDirecto
-MensajeDirecto -[hidden]right- AvisoAutomatico
-Usuario -[hidden]down- ComunicacionController
-IDirectorio -[hidden]down- IComunicacion
-DespachadorNotificaciones -[hidden]down- RegistroComunicacion
-Distribucion -[hidden]down- ResultadoEnvio
-RegistroComunicacion -[hidden]down- RepositorioComunicaciones
-Notificacion -[hidden]down- Comunicacion
-ResultadoEnvio -[hidden]down- MensajeResidente
-RepositorioComunicaciones -[hidden]down- ComunicadoTrabajador
-Tipo -[hidden]down- Evidencia
-MensajeResidente -[hidden]down- AlmacenEvidencia
-ComunicadoTrabajador -[hidden]down- MensajeDirecto
-MensajeGlobal -[hidden]down- AvisoAutomatico
+' Nivel 1 -> Nivel 2 (cortas y verticales)
+IControlAcceso <.. PoliticaAcceso
+IDirectorio <.. PoliticaAcceso
+ICanales <.. Distribucion
+IComunicacion <.. ComunicacionController
+IComunicacion <|.. Distribucion
+DespachadorNotificaciones <.. Distribucion
+
+' Nivel 2 internas
+PoliticaAcceso <-- Distribucion
+PoliticaAcceso <.. GestionAnuncios
+PoliticaAcceso <.. GestionReportes
+ComunicacionController --> GestionAnuncios
+ComunicacionController --> GestionReportes
+
+' Nivel 2 -> Nivel 3 (cortas y hacia abajo)
+Distribucion --> RegistroComunicacion
+Distribucion --> RepositorioComunicaciones
+GestionAnuncios --> AnuncioGeneral
+GestionReportes --> Reporte
+GestionReportes --> AlmacenEvidencia
+
+' Nivel 3 internas
+RegistroComunicacion "1" *-> "1..*" Notificacion
+Notificacion ..> Estado
+AnuncioGeneral ..> EstadoAnuncio
+Reporte "1" *-> "0..*" Evidencia
+Reporte ..> EstadoReporte
+RegistroComunicacion "1" --> "1" Comunicacion
+
+' Estrategias
+Comunicacion <|.. MensajeResidente
+Comunicacion <|.. ComunicadoTrabajador
+Comunicacion <|.. MensajeGlobal
+Comunicacion <|.. MensajeDirecto
+Comunicacion <|.. AvisoAutomatico
 
 legend bottom center
   <b>GRF</b>     <back:#E6F7F0> Dominio </back>     <back:#ECF3FF> Control </back>     <back:#EEEAFE> Interfaz </back>     <back:#F5F7FA> Datos </back>     <back:#FFF3D8> Estado </back>     ·     «GR…» identifica al grupo responsable.
