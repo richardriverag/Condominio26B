@@ -164,7 +164,7 @@ package "03 · Controladores (MVC) y Persistencia" as P3 #EFF6FD {
  class RegistroCambios <<control>> {
   + registrar(cambio : HistorialCambio)
  }
- class RepositorioInmueblesFirestore <<repositorio>> {
+ class RepositorioInmuebles <<repositorio>> {
   + insertarNuevo(espacio : EspacioComun) : Id
  }
  class AltaEspacio <<datos>> {
@@ -348,7 +348,7 @@ IInmuebles <|.. ConsultaFisica
 IConsultaEspacios <|.. ConsultaFisica
 ConsultaFisica ..> Inmueble
 IRestriccionesFisicas <|.. ConsultaFisica
-IAltaEspacios <|.. RepositorioInmueblesFirestore
+IAltaEspacios <|.. RepositorioInmuebles
 IAltaEspacios <.. ControlInmuebles
 IRegistroCambios <.. ControlInmuebles
 Condominio "1" o-- "0..*" Edificio
@@ -402,7 +402,7 @@ IComunicacion <.. AvisosInmueble
 ControlInmuebles -[hidden]down- ControlAgenda
 ConsultaFisica -[hidden]down- ControlCobroAgenda
 ControlPropiedad -[hidden]down- ControlMantenimiento
-RepositorioInmueblesFirestore -[hidden]down- RegistroCambios
+RepositorioInmuebles -[hidden]down- RegistroCambios
 ControlReportes -[hidden]down- AvisosInmueble
 OrdenCobro -[hidden]down- IInmuebles
 ResultadoCobro -[hidden]down- IConsultaEspacios
