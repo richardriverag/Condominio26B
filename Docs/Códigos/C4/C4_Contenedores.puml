@@ -17,8 +17,8 @@ Person(man, "Personal de\nmantenimiento")
 Person(tra, "Trabajador")
 
 System_Boundary(c26, "Condominio26B") {
-    Container(app, "Aplicación de escritorio", "Java 21 · Swing", "Presenta los seis módulos y envía las solicitudes del usuario a la API.")
-    Container(api, "Backend de Condominio26B", "Java 21 · Spring Boot", "Aplica reglas y permisos, gestiona la recuperación por preguntas de seguridad y los avisos internos.")
+    Container(app, "Aplicación de escritorio", "Java 25 · Swing", "Presenta los seis módulos y envía las solicitudes del usuario a la API.")
+    Container(api, "Backend de Condominio26B", "Java 25 · Spring Boot", "Aplica reglas y permisos, gestiona la recuperación por preguntas de seguridad y los avisos internos.")
     ContainerDb(files, "Archivos compartidos", "Azure Blob Storage", "Conserva comprobantes, fotografías y evidencias.")
     ContainerDb(db, "condominioB", "Azure SQL Database", "Centraliza los datos de los seis módulos. Guarda las referencias de los adjuntos.")
 }
