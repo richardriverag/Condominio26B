@@ -1,4 +1,4 @@
-@startuml 
+@startuml GRD_Clases_Integracion_Actualizada
 title GRD / Reservas de espacios comunes · Condominio26B
 top to bottom direction
 !pragma layout smetana
@@ -27,7 +27,7 @@ package "01 · Contratos externos" as Contratos #F5F3FB {
 
   interface IInmuebles <<GRC>> #EDE6FA {
     +condominioActivo(id : Id) : Boolean
-    +unidadActiva(unidadId : Id, condId : Id) : Boolean
+    +unidadActiva(unidadId : Id) : Boolean
     +espacio(id : Id) : EspacioComun
     +restricciones(id : Id, lapso : Intervalo) : List<RestriccionFisica>
   }
@@ -38,7 +38,6 @@ package "01 · Contratos externos" as Contratos #F5F3FB {
 
   class SolicitudComunicacion <<GRF>> #F3F6F9 {
     +claveEvento : String {readOnly}
-    +condominioId : Id {readOnly}
     +tipo : Tipo {readOnly}
     +texto : String {readOnly}
     +destinatarios : Set<Id> {readOnly}
@@ -49,14 +48,6 @@ package "01 · Contratos externos" as Contratos #F5F3FB {
     +comunicacionId : Id {readOnly}
     +contenido : String {readOnly}
     +fecha : Instante {readOnly}
-  }
-
-  enum ErrorInmueble <<GRC>> #FFF3D7 {
-    NO_ENCONTRADO
-    SIN_PERMISO
-    DATOS_INVALIDOS
-    INTERVALO_INVALIDO
-    SERVICIO_NO_DISPONIBLE
   }
 }
 
@@ -179,6 +170,8 @@ package "05 · Dominio de reservas" as Reservas #F0F8F4 {
 
 package "06 · Clases de referencia de GRC" as ReferenciasGRC #F5F3FB {
   class EspacioComun <<GRC>> #E4F4EE {
+    -nombre : String
+    -ubicacion : String
     -tipo : TipoEspacio
     -aforoMaximo : int
     -normasUso : String
@@ -214,7 +207,6 @@ IComunicacion ..> ResultadoEnvio
 ControlReservas .up.|> IAfectacionReservas
 Disponibilidad ..[norank]> IRepositorioReservas
 HorarioReservable ..> EstadoHorario
-IInmuebles ..> ErrorInmueble : error
 ControlReservas .right.> AvisosReserva
 ControlHorarios ..> Disponibilidad
 ControlReservas ..> Disponibilidad
@@ -250,12 +242,13 @@ ControlHorarios -[hidden]right- ControlReservas
 
 legend bottom
   **GRD**   <back:#E4F4EE>Dominio</back>   <back:#E8F0FC>Control</back>   <back:#EDE6FA>Interfaz</back>   <back:#F3F6F9>Datos</back>   <back:#FFF3D7>Estado</back>   · «GR…» identifica al grupo responsable.
-  **Espacios y restricciones** · GRC registra el espacio físico e informa las restricciones a GRD mediante IAfectacionReservas.
-  GRD configura la disponibilidad por espacioId y detecta las reservas afectadas. Las reservas son gratuitas.
+  **Espacios y restricciones** · GRC registra los espacios físicos, daños, reparaciones y restricciones físicas.
+  GRC informa las restricciones a GRD mediante IAfectacionReservas. GRD las consulta, actualiza la disponibilidad por espacioId
+  y detecta las reservas afectadas. Las reservas son gratuitas.
   **Cancelación** · Puede cancelar el residente titular o el administrador autorizado. La política aplica los estados y el plazo acordados.
   **Aprobación** · Revalidar disponibilidad y guardar la decisión en una sola transacción para impedir aprobaciones simultáneas incompatibles.
   **Avisos** · GRD solicita el envío a GRF con Tipo.RESERVA, el ID del titular y una clave estable por evento.
   **Propuesta** · Una solicitud pendiente no bloquea la franja. El administrador revisa las reservas ya aprobadas que resulten afectadas.
-  **Por acordar** · Estados y plazo de cancelación, acciones ante afectaciones, franjas restringidas y manejo de fallos de aviso.
+  **Interfaz** · Swing presenta el estado y el motivo cuando una operación no procede, según las HU.
 endlegend
 @enduml
